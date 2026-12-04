@@ -13,9 +13,19 @@ A practical guide for the business owner. Written for daily use, not for develop
 If the browser does not open, type the address manually. If the app was moved or
 reinstalled, run `setup.ps1` once first.
 
-The first time, the app loads a **demo workspace** so every screen has data. When you
-start using it for real, you can clear the demo from **Settings → System** (or keep it
-and delete the demo records individually). `run.cmd` never deletes your data.
+The first time, the app loads a **demo workspace** so every screen has data: 45 listings,
+buyers, brokers, WhatsApp conversations in English/Hindi/Marathi, calls, pending
+replies and deliberate data-quality issues to explore.
+
+When you are ready to start using it for real, reset to an empty database:
+
+1. Close the app (close the black window).
+2. Delete the file `data\mpk.sqlite3` (if you use PostgreSQL, create an empty database
+   instead), and delete `data\media` if it contains demo files.
+3. Set `MPK_SEED_DEMO_DATA=false` in `.env` (copy `.env.example` if `.env` is missing).
+4. Start `run.cmd` again — the app starts with an empty, clean workspace.
+
+Keep a backup first if you have already entered real data.
 
 ---
 

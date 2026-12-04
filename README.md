@@ -80,6 +80,10 @@ watch extraction, dedupe, matching and reply drafting happen in one click.
 5. **Ask your data** → "How many active listings in Kothrud?" … then "Show average
    price per sq ft by locality".
 
+When you are ready for real data: close the app, delete `data/mpk.sqlite3` (or start
+with an empty PostgreSQL database), set `MPK_SEED_DEMO_DATA=false` in `.env`, and start
+again — see [docs/USER_GUIDE.md](docs/USER_GUIDE.md) §1.
+
 ### Connect the real world (optional, in Settings)
 
 - **DeepSeek** — paste the API key in *Settings → AI & voice*. Richer extraction,
