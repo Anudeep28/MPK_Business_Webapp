@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import ORMModel
 
@@ -189,6 +189,8 @@ class PropertyDetail(PropertyRead):
 
 
 class PropertyMini(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     code: str | None = None
     title: str | None = None

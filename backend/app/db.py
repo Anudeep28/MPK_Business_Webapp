@@ -11,7 +11,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -136,17 +136,29 @@ def session_scope() -> Iterator[Session]:
 
 @contextmanager
 def read_only_session() -> Iterator[Session]:
-    """Session that cannot write (used by the SQL executor)."""
+    """Session that cannot write (used by the SQL executor).
+
+    The connection is returned to the pool, so any connection-level read-only
+    flag must be reset before release — otherwise the next writer reusing that
+    pooled SQLite connection would fail with "attempt to write a readonly
+    database".
+    """
     engine = get_readonly_engine()
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False, class_=Session)
     session = factory()
+    is_sqlite = engine.dialect.name == "sqlite"
     try:
-        if engine.dialect.name == "postgresql":
-            session.execute(__import__("sqlalchemy").text("SET TRANSACTION READ ONLY"))
+        if is_sqlite:
+            session.execute(text("PRAGMA query_only = ON"))
         else:
-            session.execute(__import__("sqlalchemy").text("PRAGMA query_only = ON"))
+            session.execute(text("SET TRANSACTION READ ONLY"))
         yield session
     finally:
+        try:
+            if is_sqlite:
+                session.execute(text("PRAGMA query_only = OFF"))
+        except Exception:  # pragma: no cover - best effort cleanup
+            logger.debug("Could not reset SQLite query_only flag", exc_info=True)
         session.rollback()
         session.close()
 
@@ -155,7 +167,7 @@ def db_health() -> dict:
     try:
         engine = get_engine()
         with engine.connect() as conn:
-            conn.execute(__import__("sqlalchemy").text("SELECT 1"))
+            conn.execute(text("SELECT 1"))
         return {"status": "ok", "dialect": engine.dialect.name}
     except Exception as exc:  # pragma: no cover - operational
         return {"status": "error", "error": str(exc)}
