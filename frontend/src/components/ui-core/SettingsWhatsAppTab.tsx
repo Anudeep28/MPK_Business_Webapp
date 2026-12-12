@@ -1,7 +1,7 @@
 /** Settings → WhatsApp & calls tab. */
 import { ExternalLink, MessageSquare, Phone, ShieldCheck, Webhook } from "lucide-react";
 import { Link } from "react-router-dom";
-import { Card, CardHeader, FormSection } from "../ui";
+import { Card, Button, CardHeader, FormSection } from "../ui";
 import { asString } from "./helpers";
 import { SelectField, TextField, TextareaField } from "./FormControls";
 import {
@@ -29,6 +29,14 @@ const VOICE_PROVIDERS = [
   { value: "simulator", label: "Simulated calls" },
   { value: "disabled", label: "Disabled" },
 ];
+
+function generateVerifyToken(): string {
+  try {
+    return globalThis.crypto.randomUUID().replace(/-/g, "");
+  } catch {
+    return `mpk${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  }
+}
 
 export default function SettingsWhatsAppTab(props: SettingsDraftProps) {
   const { values, setValue, secrets, secretDraft, setSecret } = props;
@@ -90,13 +98,23 @@ export default function SettingsWhatsAppTab(props: SettingsDraftProps) {
                 onChange={(value) => setValue("meta_waba_id", value)}
                 placeholder="WhatsApp Business Account ID"
               />
-              <TextField
-                label="Webhook verify token"
-                value={asString(values.meta_verify_token)}
-                onChange={(value) => setValue("meta_verify_token", value)}
-                placeholder="A secret string you choose"
-                hint="Paste the same value into Meta's webhook configuration. Stored as a normal setting."
-              />
+              <div>
+                <TextField
+                  label="Webhook verify token"
+                  value={asString(values.meta_verify_token)}
+                  onChange={(value) => setValue("meta_verify_token", value)}
+                  placeholder="Click Generate, or type your own random phrase"
+                  hint="A password you invent (not your access token or app secret). Paste the exact same value into Meta's webhook configuration."
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  style={{ marginTop: 6 }}
+                  onClick={() => setValue("meta_verify_token", generateVerifyToken())}
+                >
+                  Generate a random token
+                </Button>
+              </div>
               <div className="span-2">
                 <SecretField
                   label="Access token"
