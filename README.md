@@ -141,6 +141,8 @@ setup.ps1 / run.ps1 / run.cmd
 |---|---|
 | [docs/GO_LIVE_CHECKLIST.md](docs/GO_LIVE_CHECKLIST.md) | What is left to do, and what is required from the business owner (credentials, accounts, data) |
 | [docs/SECURITY.md](docs/SECURITY.md) | Security model: key handling, webhook/tunnel exposure, what is protected and what is not |
+| [docs/LICENSING.md](docs/LICENSING.md) | Licensing guidance for selling the app to a client |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licenses of bundled open-source dependencies |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Day-to-day guide for the business owner, screen by screen |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, PostgreSQL, auto-start, backups, updates, troubleshooting |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | DeepSeek, ElevenLabs, WhatsApp Cloud API, Twilio, webhook tunnelling |
@@ -195,3 +197,14 @@ Live integration code paths (Meta WhatsApp Cloud API, Twilio WhatsApp/voice, Dee
 ElevenLabs) are implemented and unit-tested with mocked transport, but require the owner's
 credentials/account approval. WhatsApp Business Calling availability depends on Meta's
 allow-listing for the account; ordinary calls are covered through Twilio voice.
+
+## License
+
+**Proprietary — All rights reserved.** This is a commercial product, not open source.
+See [LICENSE](LICENSE) and the client-licensing guidance in
+[docs/LICENSING.md](docs/LICENSING.md). Third-party components keep their own licenses
+(see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+
+Keep this repository **private** while it contains commercial source code. The business
+owner is responsible for their own Meta/WhatsApp, Twilio, DeepSeek and ElevenLabs accounts
+and for complying with those platforms' terms.
