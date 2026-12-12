@@ -381,6 +381,7 @@ Response models are in `app/schemas/`. `*` = owner differs.
 | GET `/settings/system`, POST `/settings/backup` | SystemInfo / BackupResult | D |
 | GET/POST `/settings/localities`, PATCH/DELETE `/settings/localities/{id}` | LocalityRead | D |
 | POST `/simulator/message`, POST `/simulator/audio`, POST `/simulator/call` | IngestResponse / TranscribeResponse | B |
+| POST `/public/enquiry` | WebsiteEnquiryResponse (public website form: honeypot + per-IP rate limit, no data returned) | lead |
 | GET `/simulator/samples` | list[dict] | B |
 | POST `/simulator/reset` | OkResponse | B |
 | GET/POST `/webhooks/whatsapp`, POST `/webhooks/whatsapp/calls` | challenge / WebhookAck | B |

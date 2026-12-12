@@ -136,6 +136,12 @@ export default function SettingsAiTab(props: SettingsDraftProps) {
                 onChange={(checked) => setValue("ai_extraction_enabled", checked)}
               />
               <SwitchRow
+                label="Skip AI for obvious personal chat"
+                hint="Opt-in cost/privacy saver: messages with no property keywords, Pune locality or price/area pattern are stored as general chat without calling the LLM. Existing sellers/buyers are always processed."
+                checked={asBool(values.business_keyword_prefilter, false)}
+                onChange={(checked) => setValue("business_keyword_prefilter", checked)}
+              />
+              <SwitchRow
                 label="Enable AI reply drafting"
                 hint="Draft a WhatsApp reply for each relevant inbound message."
                 checked={asBool(values.enable_ai_replies, true)}

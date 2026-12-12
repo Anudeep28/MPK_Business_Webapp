@@ -26,6 +26,7 @@ export function InboxContactDrawer({
   );
   const [note, setNote] = useState(conversation.owner_note || "");
   const [savingNote, setSavingNote] = useState(false);
+  const [savingPersonal, setSavingPersonal] = useState(false);
 
   useEffect(() => {
     setNote(conversation.owner_note || "");
@@ -39,6 +40,9 @@ export function InboxContactDrawer({
   const linkedProperties = conversation.linked_properties || [];
   const linkedRequirements = conversation.linked_requirements || [];
   const calls = profile.data?.calls || [];
+  const personalTagNames = ["personal", "ignore", "friend", "family"];
+  const tags = contact?.tags || [];
+  const isPersonal = tags.some((tag) => personalTagNames.includes(String(tag).toLowerCase()));
 
   const saveNote = async () => {
     setSavingNote(true);
@@ -50,6 +54,33 @@ export function InboxContactDrawer({
       toast.error(errorMessage(error));
     } finally {
       setSavingNote(false);
+    }
+  };
+
+  const togglePersonal = async () => {
+    if (!contactId) return;
+    setSavingPersonal(true);
+    try {
+      const next = new Set(tags.map(String));
+      if (isPersonal) {
+        Array.from(next).forEach((tag) => {
+          if (personalTagNames.includes(tag.toLowerCase())) next.delete(tag);
+        });
+      } else {
+        next.add("personal");
+      }
+      await api.contacts.update(contactId, { tags: Array.from(next) });
+      toast.success(
+        isPersonal
+          ? "AI processing restored for this contact"
+          : "Marked as personal — no AI extraction or reply drafts",
+      );
+      profile.reload();
+      onConversationUpdated();
+    } catch (error) {
+      toast.error(errorMessage(error));
+    } finally {
+      setSavingPersonal(false);
     }
   };
 
@@ -75,6 +106,35 @@ export function InboxContactDrawer({
         <KV label="Last seen" value={formatDateTime(contact?.last_seen_at)} />
         {contact?.tags && contact.tags.length > 0 ? <KV label="Tags" value={contact.tags.join(", ")} /> : null}
         {contact?.notes ? <KV label="Contact notes" value={contact.notes} /> : null}
+        <div
+          className="mt-4"
+          style={{
+            padding: "10px 12px",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--surface-2)",
+            border: "1px solid var(--border)",
+          }}
+        >
+          <div className="row-between wrap" style={{ gap: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="strong small">{isPersonal ? "Personal contact" : "Personal contact?"}</div>
+              <div className="hint">
+                {isPersonal
+                  ? "Messages are stored for history, but the AI never reads or drafts replies for this contact."
+                  : "Use for friends/family on the business number — stops AI extraction and reply drafts for this contact."}
+              </div>
+            </div>
+            <Button
+              size="sm"
+              variant={isPersonal ? "outline" : "danger"}
+              loading={savingPersonal}
+              onClick={togglePersonal}
+              disabled={!contactId}
+            >
+              {isPersonal ? "Restore AI processing" : "Mark as personal"}
+            </Button>
+          </div>
+        </div>
       </section>
 
       <Divider />

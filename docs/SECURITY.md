@@ -27,6 +27,8 @@ protection, physical access, laptop account security, network firewalls.
   `X-Forwarded-For`, which tunnels set). Only these are public:
   - `GET /api/health`
   - `/api/webhooks/*` (Meta/Twilio callbacks, which authenticate themselves)
+  - `POST /api/public/enquiry` (website lead form: honeypot, strict validation,
+    5 requests/IP/10 minutes, returns no data, can be disabled in Settings)
 - **Everything else returns HTTP 403**: `/api/properties`, `/api/contacts`,
   `/api/settings`, `/api/ask`, `/api/quality`, `/media/*` (customer photos/voice notes),
   `/api/docs`, and the UI itself.

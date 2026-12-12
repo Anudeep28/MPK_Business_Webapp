@@ -120,6 +120,8 @@ The app supports both; pick one (or start with Twilio for speed and add Meta lat
 - [ ] Enter your real business details in **Settings → Business**.
 - [ ] Tune **Settings → Localities** (Pune areas, aliases, pincodes, ₹/sqft bands) — this
       drives locality recognition, duplicate detection and price-sanity checks.
+- [ ] Optional: wire the **website enquiry form** (`POST /api/public/enquiry`, toggle in
+      Settings → WhatsApp & calls; snippet in [WEBSITE_FORM.md](WEBSITE_FORM.md)).
 - [ ] Import existing data: **Imports** → contacts CSV first, then properties/requirements,
       and WhatsApp chat exports (`.txt`, 300 messages per file).
 - [ ] Optional: send 10–20 of your real message examples (English/Hindi/Marathi, including

@@ -23,11 +23,11 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.call import Call
-from app.models.contact import Contact
+from app.models.contact import Contact, Locality
 from app.models.conversation import Conversation, Message, ReplyDraft
 from app.models.enums import (
     Channels,
@@ -37,6 +37,8 @@ from app.models.enums import (
     ReplyStatus,
 )
 from app.models.extraction import Extraction
+from app.models.property import Property
+from app.models.requirement import Requirement
 from app.schemas.extraction import ExtractionPayload
 from app.schemas.ingest import (
     IngestAudioPayload,
@@ -275,6 +277,59 @@ _BUSINESS_REPLY_RE = re.compile(
     r"semi[-\s]?furnished|property|listing|site\s*visit)\b",
     re.IGNORECASE,
 )
+_PRICE_OR_AREA_RE = re.compile(
+    r"(?:₹|rs\.?)\s*\d"
+    r"|\b\d+(?:\.\d+)?\s*(?:cr|crore|lakh|lac|l\b|k\b|bhk|guntha|acre|sq\.?\s*ft|sqft)\b",
+    re.IGNORECASE,
+)
+
+
+def _mentioned_locality(db: Session, text: str) -> bool:
+    """Cheap gazetteer check (cached per session) used by the keyword prefilter."""
+    names = db.info.get("prefilter_locality_names")
+    if names is None:
+        names = tuple(
+            name
+            for name in db.execute(select(Locality.name_norm)).scalars().all()
+            if name
+        )
+        db.info["prefilter_locality_names"] = names
+    lowered = text.lower()
+    return any(name in lowered for name in names)
+
+
+def _looks_like_business_message(db: Session, text: str) -> bool:
+    if not text:
+        return False
+    if _BUSINESS_REPLY_RE.search(text) or _PRICE_OR_AREA_RE.search(text):
+        return True
+    return _mentioned_locality(db, text)
+
+
+def _contact_has_business_history(db: Session, contact: Contact | None) -> bool:
+    """Existing seller/buyer relationships always bypass the prefilter."""
+    if contact is None:
+        return False
+    properties = db.execute(
+        select(func.count(Property.id)).where(
+            Property.source_contact_id == contact.id, Property.deleted_at.is_(None)
+        )
+    ).scalar_one()
+    requirements = db.execute(
+        select(func.count(Requirement.id)).where(
+            Requirement.contact_id == contact.id, Requirement.deleted_at.is_(None)
+        )
+    ).scalar_one()
+    return bool(properties or requirements)
+
+
+def _prefilter_skips_extraction(db: Session, contact: Contact | None, text: str) -> bool:
+    """Opt-in cost/privacy gate for obvious non-business chat."""
+    if not get_bool(db, "business_keyword_prefilter", False):
+        return False
+    if _contact_has_business_history(db, contact):
+        return False
+    return not _looks_like_business_message(db, text)
 
 
 def _ignored_contact_tags(db: Session) -> set[str]:
@@ -353,6 +408,13 @@ def _extract_and_apply(
         warnings.append("Contact is marked personal; message stored without extraction")
         if message is not None:
             message.intent = "personal"
+        return stage
+    if _prefilter_skips_extraction(db, contact, clean):
+        warnings.append(
+            "Business keyword prefilter: no property keywords found; stored as general chat"
+        )
+        if message is not None:
+            message.intent = "general"
         return stage
     module = optional_import("app.services.extraction")
     if module is None or not hasattr(module, "extract_message"):

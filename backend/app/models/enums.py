@@ -220,6 +220,7 @@ class Channels:
     SIMULATOR = "simulator"
     MANUAL = "manual"
     IMPORT = "import"
+    WEBSITE = "website"
 
 
 CHANNEL_VALUES = (
@@ -229,6 +230,7 @@ CHANNEL_VALUES = (
     Channels.SIMULATOR,
     Channels.MANUAL,
     Channels.IMPORT,
+    Channels.WEBSITE,
 )
 
 

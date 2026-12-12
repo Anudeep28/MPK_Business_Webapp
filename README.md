@@ -146,6 +146,7 @@ setup.ps1 / run.ps1 / run.cmd
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Day-to-day guide for the business owner, screen by screen |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, PostgreSQL, auto-start, backups, updates, troubleshooting |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | DeepSeek, ElevenLabs, WhatsApp Cloud API, Twilio, webhook tunnelling |
+| [docs/WEBSITE_FORM.md](docs/WEBSITE_FORM.md) | Public website enquiry form endpoint + HTML snippet |
 | [docs/META_APP_PUBLISHING.md](docs/META_APP_PUBLISHING.md) | Meta app Development vs Live: when you must publish, and how |
 | [docs/ROADMAP_LOCAL_AI.md](docs/ROADMAP_LOCAL_AI.md) | Moving STT/TTS/LLM/Text-to-SQL to AI4Bharat/local models |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Data flow, modules, data model, security, limitations |

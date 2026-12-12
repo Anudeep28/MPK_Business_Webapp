@@ -68,7 +68,10 @@ The Inbox is where WhatsApp messages, voice notes and calls land.
 5. **Re-extract** — if the AI missed something, edit nothing: click *Re-extract* after
    the message is corrected, or add the property manually.
 6. **Details drawer** — phone number, roles, linked listings/requirements, owner notes,
-   call history.
+   call history. If a **friend or family member** messages the business number, use
+   **Mark as personal** here: the conversation is still stored, but the AI never reads
+   those messages and never drafts replies for that contact. The button toggles back to
+   *Restore AI processing* at any time.
 
 > Tip: you can import your existing WhatsApp chat exports from **Imports** so the
 > history is searchable and extractable too.
@@ -236,13 +239,25 @@ Bring your existing records in:
 
 Imported data goes through the same cleaning, dedupe and review pipeline.
 
+### Website enquiry form
+
+If the business website has a contact form, point it at the app's public endpoint
+`POST /api/public/enquiry` (Settings → WhatsApp & calls shows the exact URL and an on/off
+switch). Enquiries arrive in the Inbox as a **website** conversation with a contact tagged
+`website`, and go through the same extraction/matching/AI-draft flow. The endpoint is
+rate-limited (5 per IP per 10 minutes), honeypot-protected, and never exposes CRM data.
+A ready-to-paste HTML/fetch example is in [WEBSITE_FORM.md](WEBSITE_FORM.md).
+
 ---
 
 ## 11. Settings
 
 - **Business** — name, tagline, city, owner contact, languages you reply in.
 - **AI & voice** — DeepSeek key/model, ElevenLabs key/voices, thresholds, whether
-  replies need your approval. *Test* buttons confirm a key works.
+  replies need your approval, and the optional **“Skip AI for obvious personal chat”**
+  switch. When enabled, messages with no property keywords, Pune locality or price/area
+  pattern are stored as general chat without calling the LLM (existing sellers/buyers are
+  always processed). *Test* buttons confirm a key works.
 - **WhatsApp & calls** — Meta WhatsApp Cloud API credentials and webhook URLs, Twilio
   credentials, call greetings in English/Hindi/Marathi.
 - **Data quality** — thresholds for duplicate review/auto-merge, matching minimum

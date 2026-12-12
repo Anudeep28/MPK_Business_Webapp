@@ -7,7 +7,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -79,16 +79,39 @@ def create_app() -> FastAPI:
     async def request_context(request: Request, call_next):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
         started = time.perf_counter()
+        path = request.url.path
+
+        # The public website-enquiry endpoint is meant to be called from the
+        # business's website (possibly another origin), so it gets its own
+        # permissive CORS handling.  It exposes no data and is rate-limited.
+        if path.startswith("/api/public/"):
+            cors_headers = {
+                "access-control-allow-origin": "*",
+                "access-control-allow-methods": "POST, OPTIONS",
+                "access-control-allow-headers": "content-type",
+                "access-control-max-age": "86400",
+                "x-request-id": request_id,
+            }
+            if request.method == "OPTIONS":
+                return Response(status_code=204, headers=cors_headers)
+            response = await call_next(request)
+            for name, value in cors_headers.items():
+                response.headers.setdefault(name, value)
+            response.headers["vary"] = "origin"
+            return response
 
         # Safety belt for tunnels: the app is designed to be used on the local
         # machine only.  When a public tunnel is connected for Meta/Twilio
-        # webhooks, allow ONLY the signed webhook endpoints (plus a health
-        # probe) through from non-local clients.  Everything else — property
-        # data, contacts, settings, Text-to-SQL, docs, uploaded media — is
-        # refused unless the caller presents the configured API token.
+        # webhooks, allow ONLY the signed webhook endpoints, a health probe and
+        # the website contact form through from non-local clients.  Everything
+        # else — property data, contacts, settings, Text-to-SQL, docs, uploaded
+        # media — is refused unless the caller presents the configured token.
         if not is_loopback_request(request):
-            path = request.url.path
-            public = path == "/api/health" or path.startswith("/api/webhooks/")
+            public = (
+                path == "/api/health"
+                or path.startswith("/api/webhooks/")
+                or path.startswith("/api/public/")
+            )
             if not public and settings.access_token:
                 supplied = request.headers.get("x-api-token") or request.query_params.get("token")
                 public = bool(supplied) and supplied == settings.access_token
@@ -101,8 +124,8 @@ def create_app() -> FastAPI:
                             "code": "remote_access_disabled",
                             "message": (
                                 "This workspace is local-only. Remote API access requires "
-                                "MPK_ACCESS_TOKEN and an X-API-Token header. Only the health "
-                                "and webhook endpoints are publicly reachable."
+                                "MPK_ACCESS_TOKEN and an X-API-Token header. Only the health, "
+                                "webhook and website-form endpoints are publicly reachable."
                             ),
                             "details": None,
                         }

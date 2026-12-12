@@ -68,7 +68,9 @@ HTTP contract.
 6. **Application**: `extraction.apply` normalises fields through `catalog`, creates or
    updates the property/requirement, links the source message/contact, computes
    fingerprints and quality scores. General chat is classified but creates no business
-   rows; contacts tagged `personal` are stored without AI processing.
+   rows; contacts tagged `personal` are stored without AI processing; the opt-in
+   business-keyword prefilter skips the LLM for messages with no property signals
+   (existing sellers/buyers always bypass it).
 7. **Data engineering**: duplicate candidates (`dedupe`), integrity findings
    (`integrity`), review items for anything uncertain; matches generated against
    requirements (`matching`); all writes audited.
@@ -120,6 +122,7 @@ Design choices:
 | `matching` | Explainable 0–100 scores | Hard filters (intent/type/budget) + weighted soft criteria |
 | `quality` | Snapshot, scans, dashboard aggregation | Computes completeness/validity/uniqueness/freshness |
 | `textsql` | Schema catalogue, NL→SQL, guardrails, executor, write plans | sqlglot AST validation + read-only session + timeouts |
+| `api/public` | Website lead form | Honeypot + per-IP rate limit; only public write endpoint besides webhooks |
 | `settings_store` | Runtime settings, encrypted secrets, integration status | Env > DB > default resolution |
 | `bootstrap` / `seed_data` | First-run gazetteer + demo workspace | Idempotent |
 

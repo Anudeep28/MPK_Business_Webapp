@@ -591,3 +591,41 @@ def test_contact_tagged_personal_skips_extraction_and_draft(client):
     detail = client.get(f"/api/inbox/conversations/{body['conversation_id']}")
     assert detail.status_code == 200
     assert detail.json()["messages"]
+
+
+def test_business_keyword_prefilter_skips_obvious_chat(client):
+    from app.services.settings_store import set_value
+
+    session = _db()
+    try:
+        set_value(session, "business_keyword_prefilter", True)
+        session.commit()
+    finally:
+        session.close()
+    try:
+        casual = _simulate_message(
+            client,
+            text="Hey, are you free this weekend? Let's catch up over coffee.",
+            phone="+919876500193",
+            name="Weekend Friend",
+        )
+        assert casual["ok"] is True
+        assert casual["property_id"] is None
+        assert casual["reply_draft_id"] is None
+        assert any("prefilter" in warning.lower() for warning in casual["warnings"])
+
+        business = _simulate_message(
+            client,
+            text="Plot 2 guntha in Hinjawadi, 45 lakh, survey number 12/3, clear title.",
+            phone="+919876500194",
+            name="Land Broker",
+        )
+        assert business["extracted"] is not None
+        assert business["property_id"] is not None
+    finally:
+        session = _db()
+        try:
+            set_value(session, "business_keyword_prefilter", False)
+            session.commit()
+        finally:
+            session.close()

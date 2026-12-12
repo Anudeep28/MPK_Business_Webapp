@@ -59,8 +59,14 @@ DEFAULTS: dict[str, Any] = {
     "elevenlabs_voice_id_mr": "",
     "ai_confidence_threshold": 0.6,
     "ai_extraction_enabled": True,
+    # Opt-in cost/privacy saver: skip the LLM for messages that contain no
+    # property-related keyword, no Pune locality and no price/area pattern
+    # (unless the contact already has a property/requirement on file).
+    "business_keyword_prefilter": False,
     "enable_ai_replies": True,
     "require_reply_approval": True,
+    # Public website enquiry form (exposed through the tunnel at /api/public/enquiry)
+    "website_form_enabled": True,
     # Automatic reply drafting is limited to business conversations; personal
     # chat is stored but never turned into a draft.  Enquiries additionally need
     # a business keyword or a confident extraction before a draft is created.

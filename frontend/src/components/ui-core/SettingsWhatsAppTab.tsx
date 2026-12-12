@@ -2,8 +2,8 @@
 import { ExternalLink, MessageSquare, Phone, ShieldCheck, Webhook } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, Button, CardHeader, FormSection } from "../ui";
-import { asString } from "./helpers";
-import { SelectField, TextField, TextareaField } from "./FormControls";
+import { asBool, asString } from "./helpers";
+import { SelectField, SwitchRow, TextField, TextareaField } from "./FormControls";
 import {
   HelperCard,
   IntegrationRow,
@@ -167,6 +167,29 @@ export default function SettingsWhatsAppTab(props: SettingsDraftProps) {
                   onClear={() => props.onClearSecret("twilio_auth_token", "Twilio auth token")}
                   hint="Also used to validate Twilio webhook signatures."
                 />
+              </div>
+            </div>
+          </FormSection>
+
+          <FormSection
+            title="Website enquiry form"
+            description="Let the business website send leads into this CRM. The endpoint is public through the tunnel, rate-limited and never returns customer data."
+          >
+            <div style={{ display: "grid", gap: 10 }}>
+              <SwitchRow
+                label="Accept website enquiries"
+                hint="POST /api/public/enquiry — disable if you are not using the website form yet."
+                checked={asBool(values.website_form_enabled, true)}
+                onChange={(checked) => setValue("website_form_enabled", checked)}
+              />
+              <div className="hint">
+                Endpoint:{" "}
+                <span className="mono">
+                  {(asString(values.public_base_url) || window.location.origin).replace(/\/$/, "")}
+                  /api/public/enquiry
+                </span>
+                <br />
+                Paste the HTML/fetch snippet from <span className="mono">docs/WEBSITE_FORM.md</span> into the website.
               </div>
             </div>
           </FormSection>
