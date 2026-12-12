@@ -78,7 +78,6 @@ account**, a **WhatsApp Business Account (WABA)** and a phone number. You can st
 with the free test number before porting the real business number.
 
 ### 3.1 Collect these values
-
 | Value | Where to find it | Settings key |
 |---|---|---|
 | Phone number ID | Meta app → WhatsApp → API Setup | `meta_phone_number_id` |
@@ -110,7 +109,17 @@ Meta → WhatsApp → Configuration → Webhook:
 Click *Verify and save* — the app answers the `hub.challenge` handshake, validates
 `X-Hub-Signature-256` when the app secret is set, and stores raw events for replay.
 
-### 3.3 Sending and receiving
+### 3.3 Publish the app (Development → Live)
+
+New Meta apps are **Unpublished (Development mode)**. That is fine while testing with the
+free test number (up to 5 verified recipients, messages marked as test messages, and only
+test webhooks / test-recipient traffic). Before real customers can message the business —
+and before production inbound webhooks are delivered — the app must be **published
+(Live)**, with the real business number, business verification/display-name approval,
+payment method, approved templates and a permanent System User token. Full checklist:
+[META_APP_PUBLISHING.md](META_APP_PUBLISHING.md).
+
+### 3.4 Sending and receiving
 
 - **Inbound** text, audio (voice notes), images, documents and location messages are
   stored, media is downloaded, and the extraction pipeline runs automatically.
@@ -123,7 +132,7 @@ Click *Verify and save* — the app answers the `hub.challenge` handshake, valid
   listing alert") in the Meta console, then extend the reply flow if needed.
 - Media is stored in `data/media/` and served read-only at `/media/...`.
 
-### 3.4 WhatsApp Business Calling
+### 3.5 WhatsApp Business Calling
 
 Meta's Business Calling API allows a business to call customers inside WhatsApp
 (customer permission required; calls can be voice over WhatsApp). The app implements

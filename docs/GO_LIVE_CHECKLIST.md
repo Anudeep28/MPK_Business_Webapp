@@ -78,7 +78,10 @@ The app supports both; pick one (or start with Twilio for speed and add Meta lat
       Settings *before* pointing the webhook at the tunnel — public webhook calls are
       rejected until the secret is configured, and every other path through the tunnel
       returns HTTP 403 (see [docs/SECURITY.md](SECURITY.md)).
-- [ ] Business verification + display name approval (Meta review).
+- [ ] Business verification + display name approval (Meta review), then **publish the
+      Meta app (App mode → Live)** — real inbound webhooks are not delivered while the app
+      is unpublished; test-number testing works before that
+      ([docs/META_APP_PUBLISHING.md](META_APP_PUBLISHING.md)).
 - [ ] For messages sent more than 24h after the customer's last reply, create approved
       **message templates** (e.g. "new listing alert").
 - [ ] **WhatsApp Business Calling** is allow-listed per account in many regions; request
