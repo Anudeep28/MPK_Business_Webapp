@@ -419,6 +419,12 @@ def whatsapp_verify(
     hub_challenge: str | None = Query(None, alias="hub.challenge"),
 ) -> PlainTextResponse:
     """Meta webhook verification handshake (returns the challenge as plain text)."""
+    # Meta's console (and monitoring tools) may probe the callback URL without
+    # handshake parameters first; answer that gracefully instead of returning an
+    # error, which can make "Verify and save" fail.  A real handshake always has
+    # hub.mode=subscribe.
+    if not hub_mode:
+        return PlainTextResponse("MPK Property Desk webhook endpoint ready")
     if hub_mode != "subscribe":
         raise ForbiddenError("Unsupported WhatsApp verification mode")
     expected = get_str(db, "meta_verify_token").strip()
