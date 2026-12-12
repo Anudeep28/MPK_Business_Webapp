@@ -19,12 +19,30 @@ if (-not $Port) {
 
 $cloudflared = Get-Command cloudflared -ErrorAction SilentlyContinue
 if (-not $cloudflared) {
+    $portable = Join-Path $root "tools\cloudflared.exe"
+    if (Test-Path $portable) {
+        $cloudflared = Get-Item $portable
+    }
+}
+if (-not $cloudflared) {
     Write-Host "cloudflared is not installed." -ForegroundColor Red
     Write-Host "Install it once with:" -ForegroundColor Yellow
     Write-Host "    winget install --id Cloudflare.cloudflared" -ForegroundColor White
-    Write-Host "or download from https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/" -ForegroundColor DarkGray
+    Write-Host "or download the portable binary with:" -ForegroundColor Yellow
+    Write-Host "    .\.venv\Scripts\python.exe tools\download_cloudflared.py" -ForegroundColor White
+    Write-Host "(then run this script again)" -ForegroundColor DarkGray
     exit 1
 }
+
+# cloudflared's Go TLS stack cannot always load the Windows root store (some
+# machines/antivirus setups). Point it at the certifi bundle used by Python.
+$certifi = Join-Path $root ".venv\Lib\site-packages\certifi\cacert.pem"
+if (Test-Path $certifi) {
+    $env:SSL_CERT_FILE = $certifi
+}
+$env:TEMP = Join-Path $root "data\tmp"
+$env:TMP = $env:TEMP
+New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 
 try {
     $health = Invoke-RestMethod "http://127.0.0.1:$Port/api/health" -TimeoutSec 3
