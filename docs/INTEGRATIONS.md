@@ -81,15 +81,26 @@ with the free test number before porting the real business number.
 | Value | Where to find it | Settings key |
 |---|---|---|
 | Phone number ID | Meta app → WhatsApp → API Setup | `meta_phone_number_id` |
-| WABA ID | Meta app → WhatsApp → API Setup | `meta_waba_id` |
+| WABA ID | Meta app → WhatsApp → API Setup (shown as "Messaging account ID") | `meta_waba_id` |
 | Access token | API Setup → temporary token (24h) or a permanent System User token | `meta_access_token` |
 | Verify token | Any secret string you choose | `meta_verify_token` |
 | App secret | Meta app → Settings → Basic | `meta_app_secret` |
 | API version | e.g. `v23.0` | `meta_api_version` |
 
+**New "Connect on WhatsApp → Basic setup → Step 1. Try it out" screen:** click
+**Generate token** (it is shown only once; copy it immediately), then copy the
+**Phone number ID** and the **Messaging account ID** (that is the WABA ID) next to the test
+number. Use the **API version** shown in the sample `curl` (e.g. `v25.0`) in this app's
+`meta_api_version` setting. The "Recipient" field is only for Meta's own test sender — in
+this app you never configure the customer number; inbound messages carry it.
+
 Use a **permanent System User token** for production (temporary tokens expire daily).
 
 ### 3.2 Configure the webhook
+
+The webhook settings may live under **Overview → Webhooks/Configuration** or the direct
+URL `https://developers.facebook.com/apps/<APP_ID>/whatsapp-business/wa-settings/`
+depending on the Meta console version.
 
 The app must be reachable on public HTTPS. Start a tunnel beside the app:
 
