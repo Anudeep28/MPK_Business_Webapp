@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.media import save_bytes
-from app.deps import DbSession
+from app.deps import DbSession, is_loopback_request
 from app.errors import ForbiddenError, UnauthorizedError, ValidationError
 from app.models.call import Call
 from app.models.conversation import Message
@@ -55,7 +55,7 @@ from app.services.messaging.twilio import (
     verify_twilio_signature,
 )
 from app.services.messaging.whatsapp_cloud import WhatsappCloudProvider
-from app.services.settings_store import get_str
+from app.services.settings_store import get_secret, get_str
 from app.services.voice.recordings import save_recording
 from app.services.voice.twiml import recording_action_url
 from app.utils.text import truncate
@@ -133,6 +133,24 @@ def _fail_event(db: Session, event_key: str, error: str) -> None:
             _finish_event(db, event, error=error)
     except Exception:  # pragma: no cover - never fail the webhook for bookkeeping
         logger.warning("Could not mark webhook event %s as failed", event_key, exc_info=True)
+
+
+def _require_public_webhook_credentials(db: Session, request: Request, provider: str) -> None:
+    """Fail closed for public webhook traffic.
+
+    Locally (or through a loopback proxy on a trusted machine) unsigned webhook
+    calls are fine for testing.  Once a tunnel exposes the endpoint to the
+    internet, the provider secret must be configured so every request is
+    signature-verified — otherwise anyone could inject messages into the CRM.
+    """
+    if is_loopback_request(request):
+        return
+    secret_key = "meta_app_secret" if provider == "meta" else "twilio_auth_token"
+    if not get_secret(db, secret_key):
+        raise ForbiddenError(
+            f"Public webhooks are disabled until {secret_key} is configured in "
+            "Settings. This prevents unauthenticated senders from injecting messages."
+        )
 
 
 def _download_and_store(
@@ -394,6 +412,7 @@ def _event_key(provider: str, kind: str, event: Any) -> str:
 # ------------------------------------------------------------- Meta endpoints
 @router.get("/whatsapp")
 def whatsapp_verify(
+    request: Request,
     db: DbSession,
     hub_mode: str | None = Query(None, alias="hub.mode"),
     hub_verify_token: str | None = Query(None, alias="hub.verify_token"),
@@ -403,6 +422,10 @@ def whatsapp_verify(
     if hub_mode != "subscribe":
         raise ForbiddenError("Unsupported WhatsApp verification mode")
     expected = get_str(db, "meta_verify_token").strip()
+    if not is_loopback_request(request) and not expected:
+        raise ForbiddenError(
+            "Configure the Meta verify token in Settings before exposing the webhook publicly."
+        )
     if expected and hub_verify_token != expected:
         raise ForbiddenError("Invalid WhatsApp verify token")
     return PlainTextResponse(hub_challenge or "")
@@ -414,6 +437,7 @@ async def whatsapp_webhook(request: Request, db: DbSession) -> WebhookAck:
     raw = await request.body()
     payload = _parse_json(raw)
     provider = WhatsappCloudProvider()
+    _require_public_webhook_credentials(db, request, "meta")
     if not provider.verify_signature(request.headers, raw, db=db):
         raise UnauthorizedError("Invalid X-Hub-Signature-256 signature")
     parsed = provider.parse_webhook(payload)
@@ -426,6 +450,7 @@ async def whatsapp_calls_webhook(request: Request, db: DbSession) -> WebhookAck:
     raw = await request.body()
     payload = _parse_json(raw)
     provider = WhatsappCloudProvider()
+    _require_public_webhook_credentials(db, request, "meta")
     if not provider.verify_signature(request.headers, raw, db=db):
         raise UnauthorizedError("Invalid X-Hub-Signature-256 signature")
     parsed = provider.parse_webhook(payload)
@@ -450,6 +475,7 @@ async def whatsapp_calls_webhook(request: Request, db: DbSession) -> WebhookAck:
 async def twilio_voice(request: Request, db: DbSession) -> Response:
     """Answer an inbound call with greeting + voicemail recording TwiML."""
     form = await _form_dict(request)
+    _require_public_webhook_credentials(db, request, "twilio")
     _verify_twilio(db, request, form)
     call_sid = (form.get("CallSid") or "").strip()
     from_raw = (form.get("From") or "").strip()
@@ -502,6 +528,7 @@ async def twilio_recording(request: Request, db: DbSession):
     from app.schemas.common import OkResponse
 
     form = await _form_dict(request)
+    _require_public_webhook_credentials(db, request, "twilio")
     _verify_twilio(db, request, form)
     recording_sid = (form.get("RecordingSid") or "").strip()
     call_sid = (form.get("CallSid") or "").strip()
@@ -588,6 +615,7 @@ async def twilio_recording(request: Request, db: DbSession):
 async def twilio_status(request: Request, db: DbSession) -> WebhookAck:
     """Twilio outbound-message delivery status callback."""
     form = await _form_dict(request)
+    _require_public_webhook_credentials(db, request, "twilio")
     _verify_twilio(db, request, form)
     event = parse_status_form(form)
     if event is None:
@@ -620,6 +648,7 @@ async def twilio_status(request: Request, db: DbSession) -> WebhookAck:
 async def twilio_whatsapp(request: Request, db: DbSession) -> WebhookAck:
     """Inbound Twilio WhatsApp message (form-encoded)."""
     form = await _form_dict(request)
+    _require_public_webhook_credentials(db, request, "twilio")
     _verify_twilio(db, request, form)
     event = parse_inbound_whatsapp(form)
     if event is None:

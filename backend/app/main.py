@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.api import api_router
 from app.config import REPO_ROOT, settings
 from app.db import db_health, init_db
+from app.deps import client_ip, is_loopback_request
 from app.errors import AppError
 
 logger = logging.getLogger("mpk")
@@ -78,12 +79,59 @@ def create_app() -> FastAPI:
     async def request_context(request: Request, call_next):
         request_id = request.headers.get("x-request-id") or uuid.uuid4().hex[:12]
         started = time.perf_counter()
+
+        # Safety belt for tunnels: the app is designed to be used on the local
+        # machine only.  When a public tunnel is connected for Meta/Twilio
+        # webhooks, allow ONLY the signed webhook endpoints (plus a health
+        # probe) through from non-local clients.  Everything else — property
+        # data, contacts, settings, Text-to-SQL, docs, uploaded media — is
+        # refused unless the caller presents the configured API token.
+        if not is_loopback_request(request):
+            path = request.url.path
+            public = path == "/api/health" or path.startswith("/api/webhooks/")
+            if not public and settings.access_token:
+                supplied = request.headers.get("x-api-token") or request.query_params.get("token")
+                public = bool(supplied) and supplied == settings.access_token
+            if not public:
+                logger.warning("Blocked remote request to %s from %s", path, client_ip(request))
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": {
+                            "code": "remote_access_disabled",
+                            "message": (
+                                "This workspace is local-only. Remote API access requires "
+                                "MPK_ACCESS_TOKEN and an X-API-Token header. Only the health "
+                                "and webhook endpoints are publicly reachable."
+                            ),
+                            "details": None,
+                        }
+                    },
+                    headers={
+                        "x-request-id": request_id,
+                        "x-content-type-options": "nosniff",
+                        "referrer-policy": "no-referrer",
+                        "x-frame-options": "DENY",
+                    },
+                )
+
         response = await call_next(request)
         elapsed = (time.perf_counter() - started) * 1000
         response.headers["x-request-id"] = request_id
         response.headers["x-response-time-ms"] = f"{elapsed:.0f}"
         response.headers["x-content-type-options"] = "nosniff"
         response.headers["referrer-policy"] = "no-referrer"
+        response.headers["x-frame-options"] = "DENY"
+        response.headers["permissions-policy"] = "camera=(), microphone=(), geolocation=()"
+        # The SPA is a self-contained bundle; give it a strict CSP.  API routes
+        # (including the Swagger UI under /api/docs) are exempt because docs load
+        # scripts from a CDN.
+        if not request.url.path.startswith("/api"):
+            response.headers["content-security-policy"] = (
+                "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; "
+                "style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; "
+                "font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            )
         if request.url.path.startswith("/api") and elapsed > 2500:
             logger.warning("Slow request %s %s %.0fms", request.method, request.url.path, elapsed)
         return response

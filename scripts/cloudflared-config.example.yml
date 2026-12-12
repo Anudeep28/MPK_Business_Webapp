@@ -1,0 +1,29 @@
+# Optional: Cloudflare named tunnel that exposes ONLY webhook paths.
+#
+# Prerequisites (one-time):
+#   cloudflared tunnel login
+#   cloudflared tunnel create mpk-webhooks
+#   # note the tunnel UUID and credentials file path printed above
+#
+# Then create a DNS route to the hostname you choose:
+#   cloudflared tunnel route dns mpk-webhooks webhooks.yourdomain.com
+#
+# Run:
+#   cloudflared tunnel --config scripts/cloudflared-config.example.yml run
+#
+# With this config the public hostname only serves /api/webhooks/*; everything
+# else is answered with 404 at Cloudflare's edge. The application has its own
+# protection as well (non-webhook paths return 403), so this is defence in depth.
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: C:\Users\<your-user>\.cloudflared\REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: webhooks.yourdomain.com
+    path: ^/api/webhooks/.*
+    service: http://127.0.0.1:8787
+  # If you ever serve a health probe publicly, add it explicitly:
+  # - hostname: webhooks.yourdomain.com
+  #   path: ^/api/health$
+  #   service: http://127.0.0.1:8787
+  - service: http_status:404

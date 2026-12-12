@@ -70,10 +70,14 @@ The app supports both; pick one (or start with Twilio for speed and add Meta lat
 - [ ] Collect: **Phone number ID**, **WABA ID**, **permanent System User access token**,
       a **verify token** you invent, and the **App secret**.
 - [ ] Run a public HTTPS tunnel on this laptop (e.g. `cloudflared tunnel --url
-      http://127.0.0.1:8787`), set it as **Public base URL** in Settings, and paste the
-      webhook URL shown there into Meta → WhatsApp → Configuration:
-      `https://<tunnel>/api/webhooks/whatsapp`, subscribe to `messages`,
+      http://127.0.0.1:8787`, or `scripts\start_tunnel.ps1`), set it as **Public base URL**
+      in Settings, and paste the webhook URL shown there into Meta → WhatsApp →
+      Configuration: `https://<tunnel>/api/webhooks/whatsapp`, subscribe to `messages`,
       `message_status` (and `calls` if eligible).
+      **Order matters for security:** enter the Meta **verify token + app secret** in
+      Settings *before* pointing the webhook at the tunnel — public webhook calls are
+      rejected until the secret is configured, and every other path through the tunnel
+      returns HTTP 403 (see [docs/SECURITY.md](SECURITY.md)).
 - [ ] Business verification + display name approval (Meta review).
 - [ ] For messages sent more than 24h after the customer's last reply, create approved
       **message templates** (e.g. "new listing alert").
