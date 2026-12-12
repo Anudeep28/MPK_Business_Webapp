@@ -73,6 +73,27 @@ The Inbox is where WhatsApp messages, voice notes and calls land.
 > Tip: you can import your existing WhatsApp chat exports from **Imports** so the
 > history is searchable and extractable too.
 
+### What happens to normal/personal chats?
+
+Every message that reaches the business WhatsApp number is stored in the Inbox —
+including greetings, thank-yous and personal chat. That is intentional: the owner
+keeps a complete history. However, the AI layer **only turns business messages into
+records**, and only business conversations get reply drafts:
+
+- A message recognised as a **property offer** or **buyer requirement** creates a
+  property/requirement (or a review item when details are missing).
+- A **general chat** ("how are you?", "dinner tonight?") is stored and classified as
+  general. No property, buyer requirement or reply draft is created.
+- An **enquiry** gets a draft reply only when the extraction is confident and the
+  message contains property-related words (flat, BHK, plot, rent, budget, lakh, …).
+- Contacts you mark as **personal** (tag `personal`) are stored but never sent to the
+  AI and never drafted — use this for friends/family who know the business number.
+- Nothing is ever sent automatically: drafts wait for your approval.
+
+Best practice: use a **separate business WhatsApp number** for the API. A number
+registered to the WhatsApp Cloud API cannot be used in the normal WhatsApp app, so
+your personal chats on your personal number never reach this system at all.
+
 ---
 
 ## 4. Properties

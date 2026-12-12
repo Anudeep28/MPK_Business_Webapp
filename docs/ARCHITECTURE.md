@@ -67,12 +67,15 @@ HTTP contract.
    Result recorded in `extractions` (provider, model, prompt version, raw output).
 6. **Application**: `extraction.apply` normalises fields through `catalog`, creates or
    updates the property/requirement, links the source message/contact, computes
-   fingerprints and quality scores.
+   fingerprints and quality scores. General chat is classified but creates no business
+   rows; contacts tagged `personal` are stored without AI processing.
 7. **Data engineering**: duplicate candidates (`dedupe`), integrity findings
    (`integrity`), review items for anything uncertain; matches generated against
    requirements (`matching`); all writes audited.
-8. **Reply**: draft generated in the customer's language (`replies`) and queued in
-   `reply_drafts` for owner approval (unless auto-send is explicitly enabled).
+8. **Reply**: a draft is generated only for business intents (property offer,
+   requirement, or a confident business enquiry); general/personal chat never gets a
+   draft. Drafts are queued in `reply_drafts` for owner approval (unless auto-send is
+   explicitly enabled).
 9. **Response**: the webhook returns quickly; the UI polls/refetches. Failures are
    isolated per stage so one bad message never blocks the rest.
 

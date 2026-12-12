@@ -547,3 +547,47 @@ def test_simulator_reset_clears_only_simulator_data(client):
         assert session.query(Contact).count() == 0
     finally:
         session.close()
+
+
+# --------------------------------------------------- personal-chat gating
+def test_personal_chat_is_stored_without_business_record_or_draft(client):
+    body = _simulate_message(
+        client,
+        text="Hi Mahesh, how are you? Long time no see. Let's have dinner tonight at 8.",
+        phone="+919876500191",
+        name="Old Friend",
+    )
+    assert body["ok"] is True
+    assert body["property_id"] is None
+    assert body["requirement_id"] is None
+    assert body["reply_draft_id"] is None
+    # The conversation/message is still stored for history.
+    detail = client.get(f"/api/inbox/conversations/{body['conversation_id']}")
+    assert detail.status_code == 200
+    assert detail.json()["messages"]
+
+
+def test_contact_tagged_personal_skips_extraction_and_draft(client):
+    created = client.post(
+        "/api/contacts",
+        json={
+            "name": "Personal Friend",
+            "phone_raw": "+919876500192",
+            "roles": ["other"],
+            "tags": ["personal"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = _simulate_message(
+        client,
+        text="2 BHK flat for sale in Kothrud, 950 sqft, 85 lakh",
+        phone="+919876500192",
+        name="Personal Friend",
+    )
+    assert body["ok"] is True
+    assert body["property_id"] is None
+    assert body["reply_draft_id"] is None
+    assert any("personal" in warning.lower() for warning in body["warnings"])
+    detail = client.get(f"/api/inbox/conversations/{body['conversation_id']}")
+    assert detail.status_code == 200
+    assert detail.json()["messages"]

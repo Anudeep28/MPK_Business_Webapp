@@ -110,6 +110,11 @@ The app supports both; pick one (or start with Twilio for speed and add Meta lat
 
 ### 5. Decide when to switch from demo data to real data
 
+- [ ] Use a **dedicated business WhatsApp number**; personal chats on a personal number
+      never reach this system. Messages that do reach the business number are always
+      stored, but only business intents become property/requirement records, and only
+      business conversations get AI reply drafts. Mark friends/family contacts with the
+      `personal` tag so they are never AI-processed.
 - [ ] Close the app, delete `data\mpk.sqlite3` (and `data\media` demo files), set
       `MPK_SEED_DEMO_DATA=false` in `.env`, restart. The workspace starts clean.
 - [ ] Enter your real business details in **Settings → Business**.

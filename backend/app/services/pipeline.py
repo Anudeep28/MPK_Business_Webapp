@@ -46,7 +46,7 @@ from app.schemas.ingest import (
 )
 from app.services.audit import record_audit
 from app.services.messaging.base import optional_import
-from app.services.settings_store import business_name, get_bool
+from app.services.settings_store import business_name, get_bool, get_float, get_json
 from app.services.voice import recordings as voice_recordings
 from app.services.voice.recordings import detect_language, transcribe_call, transcribe_file
 from app.utils.jsonable import to_jsonable
@@ -268,6 +268,68 @@ class _ExtractionStage:
     duplicates: list[dict] = field(default_factory=list)
 
 
+_BUSINESS_REPLY_RE = re.compile(
+    r"\b(flat|apartment|bhk|plot|land|guntha|acre|sq\.?\s*ft|sqft|shop|office|villa|"
+    r"bungalow|rowhouse|rent|rental|sale|resale|lease|buy|purchase|price|budget|"
+    r"lakh|lac|cr|crore|deposit|possession|rera|survey|cts|parking|furnished|"
+    r"semi[-\s]?furnished|property|listing|site\s*visit)\b",
+    re.IGNORECASE,
+)
+
+
+def _ignored_contact_tags(db: Session) -> set[str]:
+    values = get_json(db, "ignored_contact_tags", ["personal", "ignore", "friend", "family"])
+    if not isinstance(values, list):
+        return set()
+    return {str(value).strip().lower() for value in values if str(value).strip()}
+
+
+def is_ignored_contact(db: Session, contact: Contact | None) -> bool:
+    """True when the owner marked this contact as personal/ignored.
+
+    Such messages are still stored for history, but they never reach the AI
+    extractor and never get automatic reply drafts.
+    """
+    if contact is None:
+        return False
+    tags = {str(tag).strip().lower() for tag in (contact.tags or [])}
+    return bool(tags & _ignored_contact_tags(db))
+
+
+def _draft_reply_allowed(
+    db: Session, contact: Contact | None, stage: "_ExtractionStage", message: Message | None
+) -> bool:
+    """Only business conversations receive an automatic reply draft.
+
+    General/personal chat is stored but never drafted.  Enquiries must also have
+    a confident extraction and a property-related keyword, so that a friend's
+    "are you free tomorrow?" is not turned into a business reply.
+    """
+    if contact is None or is_ignored_contact(db, contact):
+        return False
+    payload = stage.payload
+    if payload is None:
+        return False
+    intent = str(payload.intent or "").strip().lower()
+    allowed = get_json(
+        db, "draft_reply_intents", ["property_offer", "requirement", "enquiry"]
+    )
+    if not isinstance(allowed, list):
+        allowed = ["property_offer", "requirement", "enquiry"]
+    allowed_set = {str(value).strip().lower() for value in allowed if str(value).strip()}
+    if intent not in allowed_set:
+        return False
+    if stage.property_id or stage.requirement_id:
+        return True
+    if intent in {"property_offer", "requirement"}:
+        return True
+    text = ""
+    if message is not None:
+        text = message.body or message.transcript or ""
+    threshold = get_float(db, "draft_reply_min_confidence", 0.6)
+    return bool(payload.confidence >= threshold and _BUSINESS_REPLY_RE.search(text))
+
+
 def _extract_and_apply(
     db: Session,
     *,
@@ -286,6 +348,11 @@ def _extract_and_apply(
         return stage
     if not get_bool(db, "ai_extraction_enabled", True):
         warnings.append("AI extraction is disabled in Settings")
+        return stage
+    if is_ignored_contact(db, contact):
+        warnings.append("Contact is marked personal; message stored without extraction")
+        if message is not None:
+            message.intent = "personal"
         return stage
     module = optional_import("app.services.extraction")
     if module is None or not hasattr(module, "extract_message"):
@@ -641,7 +708,11 @@ def handle_inbound_text(db: Session, payload: IngestTextPayload) -> IngestRespon
     stage = _extract_and_apply(
         db, text=text, contact=contact, message=message, language=language, warnings=warnings
     )
-    draft = generate_reply_draft(db, message, extraction_payload=stage.payload)
+    draft = (
+        generate_reply_draft(db, message, extraction_payload=stage.payload)
+        if _draft_reply_allowed(db, contact, stage, message)
+        else None
+    )
     _touch_conversation(
         conversation,
         direction=Directions.INBOUND,
@@ -729,7 +800,7 @@ def handle_inbound_audio(db: Session, payload: IngestAudioPayload) -> IngestResp
     )
     draft = (
         generate_reply_draft(db, message, extraction_payload=stage.payload)
-        if transcript
+        if transcript and _draft_reply_allowed(db, contact, stage, message)
         else None
     )
     _touch_conversation(

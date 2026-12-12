@@ -61,6 +61,14 @@ DEFAULTS: dict[str, Any] = {
     "ai_extraction_enabled": True,
     "enable_ai_replies": True,
     "require_reply_approval": True,
+    # Automatic reply drafting is limited to business conversations; personal
+    # chat is stored but never turned into a draft.  Enquiries additionally need
+    # a business keyword or a confident extraction before a draft is created.
+    "draft_reply_intents": ["property_offer", "requirement", "enquiry"],
+    "draft_reply_min_confidence": 0.6,
+    # Contacts tagged with any of these are treated as personal: messages are
+    # stored and searchable, but no AI extraction or reply drafts are created.
+    "ignored_contact_tags": ["personal", "ignore", "friend", "family"],
     # Messaging
     "whatsapp_provider": "auto",  # auto | meta | twilio | simulator
     "voice_provider": "auto",  # auto | twilio | simulator | disabled
