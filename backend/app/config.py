@@ -21,6 +21,36 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = BACKEND_DIR.parent
 
+# Pydantic Settings only maps the fields it declares; integration credentials in
+# .env (DeepSeek/ElevenLabs/Meta/Twilio) are read directly from the process
+# environment by ``services.settings_store``.  Load .env into os.environ here so
+# both mechanisms see the same values.  Real environment variables win.
+try:  # pragma: no cover - trivial import guard
+    from dotenv import load_dotenv
+
+    for _env_file in (REPO_ROOT / ".env", BACKEND_DIR / ".env"):
+        if _env_file.exists():
+            load_dotenv(_env_file, override=False)
+except ImportError:  # dotenv ships with pydantic-settings, but never fail hard
+    pass
+
+
+def _sanitize_certificate_env() -> None:
+    """Drop CA-bundle variables that point at missing files.
+
+    Some Windows machines keep a stale user-level ``SSL_CERT_FILE`` from an old
+    virtualenv; OpenSSL then fails every outbound HTTPS call with
+    ``[Errno 2] No such file or directory``.  The AI/messaging clients rely on
+    httpx's bundled CA store, so removing the broken override is the safe fix.
+    """
+    for name in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"):
+        value = os.environ.get(name)
+        if value and not Path(value).exists():
+            os.environ.pop(name, None)
+
+
+_sanitize_certificate_env()
+
 
 def _bool(value: str | None, default: bool = False) -> bool:
     if value is None:

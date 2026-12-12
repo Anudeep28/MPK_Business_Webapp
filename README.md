@@ -139,6 +139,7 @@ setup.ps1 / run.ps1 / run.cmd
 
 | Document | Contents |
 |---|---|
+| [docs/GO_LIVE_CHECKLIST.md](docs/GO_LIVE_CHECKLIST.md) | What is left to do, and what is required from the business owner (credentials, accounts, data) |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Day-to-day guide for the business owner, screen by screen |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, PostgreSQL, auto-start, backups, updates, troubleshooting |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | DeepSeek, ElevenLabs, WhatsApp Cloud API, Twilio, webhook tunnelling |

@@ -237,7 +237,7 @@ def _test_llm(db: Session, started: float) -> dict:
             latency_ms=result.latency_ms or None,
         )
     except Exception as exc:
-        return _report(False, provider.name, str(exc)[:400], started)
+        return _report(False, provider.name, _friendly_ai_error(exc, kind="llm"), started)
 
 
 def _test_stt(db: Session, started: float) -> dict:
@@ -251,8 +251,15 @@ def _test_stt(db: Session, started: float) -> dict:
             started,
         )
     try:
-        checker = getattr(provider, "check", None)
-        sample = checker() if callable(checker) else "provider constructed"
+        if isinstance(provider, ElevenLabsSTT):
+            # GET /v1/user needs the `user_read` scope, which restricted keys may
+            # not have.  A tiny silent-audio transcription proves the capability
+            # the app actually uses (`speech_to_text`) without spending credits
+            # on real audio.
+            sample = _probe_stt_audio(provider)
+        else:
+            checker = getattr(provider, "check", None)
+            sample = str(checker()) if callable(checker) else "provider constructed"
         return _report(
             True,
             getattr(provider, "name", "stt"),
@@ -261,7 +268,44 @@ def _test_stt(db: Session, started: float) -> dict:
             sample=str(sample)[:160],
         )
     except Exception as exc:
-        return _report(False, getattr(provider, "name", "stt"), str(exc)[:400], started)
+        return _report(
+            False,
+            getattr(provider, "name", "stt"),
+            _friendly_ai_error(exc, kind="stt"),
+            started,
+        )
+
+
+def _probe_stt_audio(provider: STTProvider) -> str:
+    """Transcribe half a second of silence to verify the STT capability."""
+    import wave
+
+    from app.config import settings
+
+    settings.ensure_dirs()
+    probe_dir = settings.data_dir / "tmp"
+    probe_dir.mkdir(parents=True, exist_ok=True)
+    path = probe_dir / "stt_capability_probe.wav"
+    try:
+        with wave.open(str(path), "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(16000)
+            handle.writeframes(b"\x00\x00" * 8000)
+        transcript = provider.transcribe(path)
+        return (
+            transcript.text
+            or "Speech-to-text permission verified (silent probe: no speech detected)."
+        )
+    except Exception as exc:
+        if "empty transcript" in str(exc).lower():
+            return "Speech-to-text permission verified (silent probe: no speech detected)."
+        raise
+    finally:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:  # pragma: no cover - cleanup only
+            pass
 
 
 def _test_tts(db: Session, started: float) -> dict:
@@ -289,7 +333,49 @@ def _test_tts(db: Session, started: float) -> dict:
             sample=sample[:160],
         )
     except Exception as exc:
-        return _report(False, getattr(provider, "name", "tts"), str(exc)[:400], started)
+        return _report(False, getattr(provider, "name", "tts"), _friendly_ai_error(exc, kind="tts"), started)
+
+
+def _friendly_ai_error(exc: Exception, *, kind: str) -> str:
+    """Turn provider HTTP errors into actionable guidance for the business owner."""
+    text = str(exc)
+    low = text.lower()
+    if "missing_permissions" in low or "missing permission" in low:
+        if "speech_to_text" in low:
+            return (
+                "The ElevenLabs key is valid but it lacks the 'Speech to Text' permission. "
+                "In ElevenLabs → API Keys, edit this key and enable Speech to Text (or create "
+                "a new key with it), save, then click Test again."
+            )
+        if "text_to_speech" in low:
+            return (
+                "The ElevenLabs key is valid but it lacks the 'Text to Speech' permission. "
+                "In ElevenLabs → API Keys, enable Text to Speech on this key (or create a new "
+                "key with it), save, then click Test again."
+            )
+        if "user_read" in low:
+            return (
+                "The ElevenLabs key is valid but is restricted (missing 'user_read'). "
+                "That is fine for speech features, but this check cannot read the account. "
+                "Enable the service scopes or create a key with Speech to Text enabled."
+            )
+        return (
+            "The ElevenLabs key is valid but is missing a required permission. "
+            "Enable the Speech to Text / Text to Speech scopes on the key."
+        )
+    if "http 401" in low or "authentication fails" in low or "invalid" in low and "key" in low:
+        if kind == "llm":
+            return (
+                "DeepSeek rejected the API key (invalid or expired). Create a new key at "
+                "platform.deepseek.com → API keys and paste it in Settings → AI & voice."
+            )
+        return (
+            "The provider rejected the API key (invalid or expired). Create a new key in the "
+            "provider dashboard and paste it in Settings → AI & voice."
+        )
+    if "insufficient" in low or "quota" in low or "balance" in low:
+        return "The provider account has insufficient balance/quota. Top up the account and test again."
+    return text[:400]
 
 
 def test_provider(db: Session, kind: ProviderKind = "llm") -> dict:
