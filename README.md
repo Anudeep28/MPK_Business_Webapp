@@ -144,6 +144,8 @@ setup.ps1 / run.ps1 / run.cmd
 | [docs/LICENSING.md](docs/LICENSING.md) | Licensing guidance for selling the app to a client |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licenses of bundled open-source dependencies |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Day-to-day guide for the business owner, screen by screen |
+| [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | Architecture, feature walkthrough, 15-minute demo script and client Q&A |
+| [docs/MPK_Property_Desk_Demo.pptx](docs/MPK_Property_Desk_Demo.pptx) | Client presentation deck (16 slides, speaker notes, app screenshots) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, PostgreSQL, auto-start, backups, updates, troubleshooting |
 | [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md) | DeepSeek, ElevenLabs, WhatsApp Cloud API, Twilio, webhook tunnelling |
 | [docs/WEBSITE_FORM.md](docs/WEBSITE_FORM.md) | Public website enquiry form endpoint + HTML snippet |
