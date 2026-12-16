@@ -553,7 +553,7 @@ def test_simulator_reset_clears_only_simulator_data(client):
 def test_personal_chat_is_stored_without_business_record_or_draft(client):
     body = _simulate_message(
         client,
-        text="Hi Mahesh, how are you? Long time no see. Let's have dinner tonight at 8.",
+        text="Hi Praveen, how are you? Long time no see. Let's have dinner tonight at 8.",
         phone="+919876500191",
         name="Old Friend",
     )

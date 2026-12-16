@@ -418,7 +418,7 @@ def test_quality_run_and_demo_settings(session: Session) -> None:
     assert settings_store.get_bool(session, "demo_mode", False) is True
     assert settings_store.get_str(session, "business_name") == "MPK Realty"
     assert settings_store.get_str(session, "business_city") == "Pune"
-    assert settings_store.get_str(session, "owner_name") == "Mahesh Kulkarni"
+    assert settings_store.get_str(session, "owner_name") == "Praveen Kulkarni"
     assert settings_store.get_str(session, "owner_phone") == "+919822011223"
     assert settings_store.get_str(session, "business_tagline").startswith("Property consultants")
 

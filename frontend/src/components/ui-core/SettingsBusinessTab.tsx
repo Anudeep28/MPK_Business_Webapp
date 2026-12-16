@@ -47,7 +47,7 @@ export default function SettingsBusinessTab(props: SettingsDraftProps) {
                 label="Owner name"
                 value={asString(values.owner_name)}
                 onChange={(value) => setValue("owner_name", value)}
-                placeholder="e.g. Mahesh Kulkarni"
+                placeholder="e.g. Praveen Kulkarni"
               />
               <TextField
                 label="Owner phone"

@@ -91,7 +91,7 @@ DEMO_DATASET_VERSION = 1
 _FALLBACK_PPSF = (11_000.0, 16_000.0)
 
 #: Owner identity stored in the settings table by the seed.
-OWNER_NAME = "Mahesh Kulkarni"
+OWNER_NAME = "Praveen Kulkarni"
 OWNER_PHONE = "+919822011223"
 BUSINESS_NAME = "MPK Realty"
 BUSINESS_TAGLINE = "Property consultants · Pune"
@@ -588,8 +588,8 @@ CONTACT_SPECS: list[dict[str, Any]] = [
         "source_channel": Channels.WHATSAPP,
     },
     {
-        "key": "mahesh",
-        "name": "Mahesh Jadhav",
+        "key": "praveen",
+        "name": "Praveen Jadhav",
         "phone": "+919822010112",
         "roles": [Roles.BROKER, Roles.INVESTOR],
         "languages": ["mr", "en"],
@@ -725,14 +725,14 @@ PROPERTY_SPECS: list[dict[str, Any]] = [
         notes="Owner is quoting much higher than the Wakad benchmark; verify before matching.",
     ),
     _spec(
-        "F5", "sale", "flat", "Hinjawadi", 860, "mahesh", bhk=2, bath=2, balc=1, floor=(2, 10),
+        "F5", "sale", "flat", "Hinjawadi", 860, "praveen", bhk=2, bath=2, balc=1, floor=(2, 10),
         furn=Furnishing.SEMI_FURNISHED, age=2, price=8_080_000, rera="P52100067890",
         verified=True, parking="1 covered",
         title="2 BHK Flat near Hinjawadi Phase 1",
         desc_note="Owner adds: 'ready to move, family ke liye perfect'.",
     ),
     _spec(
-        "F6", "sale", "flat", "Kothrud", 620, "mahesh", bhk=1, bath=1, balc=1, floor=(2, 6),
+        "F6", "sale", "flat", "Kothrud", 620, "praveen", bhk=1, bath=1, balc=1, floor=(2, 6),
         furn=Furnishing.UNFURNISHED, age=9, flags=("missing_price",),
         status=PropertyStatus.UNDER_REVIEW,
         title="1 BHK Flat in Kothrud - price on request",
@@ -740,11 +740,11 @@ PROPERTY_SPECS: list[dict[str, Any]] = [
         "with lift and parking. Price on request - the owner is comparing offers.",
     ),
     _spec(
-        "F7", "sale", "flat", "Kothrud", 890, "mahesh", bhk=2, bath=2, balc=1, floor=(4, 8),
+        "F7", "sale", "flat", "Kothrud", 890, "praveen", bhk=2, bath=2, balc=1, floor=(4, 8),
         furn=Furnishing.SEMI_FURNISHED, age=5, price=15_600_000, rera="P52100045678",
-        verified=True, parking="1 covered", brokerage="1% + GST", src_msg=("mahesh", 0),
+        verified=True, parking="1 covered", brokerage="1% + GST", src_msg=("praveen", 0),
         title="2 BHK Flat in Kothrud - Vanaz Corner",
-        desc_note="Broker Mahesh says: 'client site visit ke liye ready hai'.",
+        desc_note="Broker Praveen says: 'client site visit ke liye ready hai'.",
     ),
     _spec(
         "F8", "sale", "flat", "Aundh", 1350, "sameer", bhk=3, bath=3, balc=2, floor=(6, 9),
@@ -794,7 +794,7 @@ PROPERTY_SPECS: list[dict[str, Any]] = [
         "'Family ke liye best, no brokerage if direct' - owner Sunita Patil.",
     ),
     _spec(
-        "D1b", "sale", "flat", "Kothrud", 1015, "mahesh", bhk=2, bath=2, balc=1, floor=(4, 7),
+        "D1b", "sale", "flat", "Kothrud", 1015, "praveen", bhk=2, bath=2, balc=1, floor=(4, 7),
         furn=Furnishing.SEMI_FURNISHED, age=6, price=15_300_000, verified=False,
         parking="1 covered", days_ago=3,
         title="Kothrud 2 BHK - spacious 1015 sqft flat for sale",
@@ -836,7 +836,7 @@ PROPERTY_SPECS: list[dict[str, Any]] = [
     ),
     # --- flats on rent ---------------------------------------------------
     _spec(
-        "R1", "rent", "flat", "Kothrud", 880, "mahesh", bhk=2, bath=2, balc=1, floor=(3, 7),
+        "R1", "rent", "flat", "Kothrud", 880, "praveen", bhk=2, bath=2, balc=1, floor=(3, 7),
         furn=Furnishing.SEMI_FURNISHED, age=6, price=22_500, deposit=45_000,
         maintenance=3_000, verified=True,
         title="2 BHK Flat for rent in Kothrud",
@@ -876,7 +876,7 @@ PROPERTY_SPECS: list[dict[str, Any]] = [
         title="Furnished 2 BHK for rent near Deccan Gymkhana",
     ),
     _spec(
-        "R7", "rent", "flat", "Pimple Saudagar", 920, "mahesh", bhk=2, bath=2, balc=1,
+        "R7", "rent", "flat", "Pimple Saudagar", 920, "praveen", bhk=2, bath=2, balc=1,
         floor=(3, 9), furn=Furnishing.SEMI_FURNISHED, age=6, price=12_500_000,
         deposit=55_000, maintenance=2_500, flags=("rent_sale_confusion",),
         status=PropertyStatus.ON_HOLD,
@@ -1210,7 +1210,7 @@ REQUIREMENT_SPECS: list[dict[str, Any]] = [
         notes="Looking for a clear-title NA plot or land parcel; survey documents must be ready.",
     ),
     _req(
-        "B10", RequirementIntent.BUY, "mahesh", types=["flat"], localities=["Kothrud"],
+        "B10", RequirementIntent.BUY, "praveen", types=["flat"], localities=["Kothrud"],
         bmin=4_000_000, bmax=6_000_000, bhk=[1], area=(500, 700),
         urgency=Urgency.FLEXIBLE, purpose=Purpose.INVESTMENT, language="mr",
         status=RequirementStatus.MATCHING,
@@ -1487,8 +1487,8 @@ CONVERSATION_SPECS: list[dict[str, Any]] = [
         ],
     },
     {
-        "key": "mahesh",
-        "contact": "mahesh",
+        "key": "praveen",
+        "contact": "praveen",
         "days_ago": 6,
         "language": "en",
         "subject": "Kothrud 2 BHK ready possession",
@@ -1496,7 +1496,7 @@ CONVERSATION_SPECS: list[dict[str, Any]] = [
             _msg("in", (11, 30), "Kothrud me 2 BHK ready possession flat hai - 890 sqft, "
                  "4th floor, ₹1.56 Cr. RERA P52100045678. Client ka number deta hoon.",
                  lang="en", intent="property_offer"),
-            _msg("out", (11, 50), "Bhej do Mahesh ji. Photos aur society ka naam bhi bhejna.",
+            _msg("out", (11, 50), "Bhej do Praveen ji. Photos aur society ka naam bhi bhejna.",
                  status=MessageStatus.READ),
             _msg("in", (12, 15), "Society: Vanaz Corner, photos bhej diye hain. Client site "
                  "visit ke liye ready hai.", lang="en", intent="property_offer"),
@@ -1646,7 +1646,7 @@ EXTRACTION_SPECS: list[dict[str, Any]] = [
     },
     {
         "key": "E5",
-        "conv": "mahesh",
+        "conv": "praveen",
         "msg": 0,
         "kind": ExtractionKinds.PROPERTY,
         "confidence": 0.86,
@@ -1668,7 +1668,7 @@ EXTRACTION_SPECS: list[dict[str, Any]] = [
                 "rera_id": "P52100045678",
                 "floor_no": 4,
             },
-            "contact_name": "Mahesh Jadhav",
+            "contact_name": "Praveen Jadhav",
             "missing_fields": [],
             "warnings": [],
         },
@@ -1854,7 +1854,7 @@ CALL_SPECS: list[dict[str, Any]] = [
         "at": (16, 5),
         "duration": 320,
         "language": "en",
-        "transcript": "Owner: Hi Farah, this is Mahesh from MPK Realty about the villas.\n"
+        "transcript": "Owner: Hi Farah, this is Praveen from MPK Realty about the villas.\n"
         "Buyer: Yes, I saw the two options you sent. The Kalyani Nagar one looks better.\n"
         "Owner: Both are ready to move. The Koregaon Park villa is larger at 2400 sq ft.\n"
         "Buyer: Let's do a site visit on Saturday morning - please confirm by Friday.",
