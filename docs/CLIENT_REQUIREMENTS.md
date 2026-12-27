@@ -3,6 +3,12 @@
 Checklist for installing and running **MPK Property Desk** at the client's office. Use it as
 the onboarding questionnaire, the handover list, and the pre-installation checklist.
 
+> **Client-facing step-by-step guide:** send the client
+> [MPK_Client_Setup_Guide.docx](MPK_Client_Setup_Guide.docx) (or the
+> [PDF](MPK_Client_Setup_Guide.pdf)) — it walks through the Meta WhatsApp fields, DeepSeek and
+> ElevenLabs accounts, business details and data templates, with fill-in tables. This page is the
+> broader internal checklist (laptop, calls, decisions, etc.).
+
 > **Rule of thumb:** the client's **accounts, numbers, domain and data stay in the client's
 > name**. We never ask for laptop/Facebook/email passwords or API keys over chat — secrets are
 > entered directly in the app's **Settings** screen (encrypted at rest) or a password manager

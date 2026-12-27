@@ -145,6 +145,8 @@ setup.ps1 / run.ps1 / run.cmd
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Licenses of bundled open-source dependencies |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | Day-to-day guide for the business owner, screen by screen |
 | [docs/CLIENT_REQUIREMENTS.md](docs/CLIENT_REQUIREMENTS.md) | Client onboarding checklist: laptop, accounts and credentials, data and decisions needed to install and go live at their office |
+| [docs/MPK_Client_Setup_Guide.docx](docs/MPK_Client_Setup_Guide.docx) · [PDF](docs/MPK_Client_Setup_Guide.pdf) | Client-facing step-by-step setup guide: Meta WhatsApp fields, DeepSeek/ElevenLabs accounts, business details, data import (fill-in tables) |
+| [docs/CLIENT_SETUP_GUIDE.md](docs/CLIENT_SETUP_GUIDE.md) | Markdown source of the client setup guide |
 | [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | Architecture, feature walkthrough, 15-minute demo script and client Q&A |
 | [docs/MPK_Property_Desk_Demo.pptx](docs/MPK_Property_Desk_Demo.pptx) | Client presentation deck (16 slides, speaker notes, app screenshots) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Install, PostgreSQL, auto-start, backups, updates, troubleshooting |
