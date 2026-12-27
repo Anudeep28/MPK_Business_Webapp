@@ -1,5 +1,10 @@
 # Go-Live Checklist — what is left and what is needed from you
 
+> For a fresh install at the **client's office**, use
+> [CLIENT_REQUIREMENTS.md](CLIENT_REQUIREMENTS.md) — the complete checklist of laptop, accounts,
+> credentials, business details, data and decisions to collect from the client. This page records
+> the earlier preparation done on the development laptop.
+
 _Last verified: 12 December 2026. App version 0.1.0._
 
 ## Where the app stands today
