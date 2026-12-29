@@ -17,6 +17,7 @@ export function PendingReplies({
   onRefresh,
   onRetry,
   onOpenConversation,
+  embedded = false,
 }: {
   drafts: ReplyDraft[];
   loading: boolean;
@@ -25,6 +26,8 @@ export function PendingReplies({
   onRefresh: () => void;
   onRetry: () => void;
   onOpenConversation: (id: number) => void;
+  /** Render without the outer header (used inside the Drafts drawer). */
+  embedded?: boolean;
 }) {
   const toast = useToast();
   const [open, setOpen] = useState(true);
@@ -105,45 +108,71 @@ export function PendingReplies({
   };
 
   return (
-    <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", flex: "none" }}>
-      <div className="row-between" style={{ padding: "8px 14px" }}>
-        <div className="row wrap" style={{ gap: 7 }}>
-          <Sparkles size={14} style={{ color: "var(--accent)" }} aria-hidden />
-          <span className="small strong">Pending replies</span>
-          <Badge tone="amber">{drafts.length} awaiting approval</Badge>
-          {!open ? <span className="xs muted">· Expand to review</span> : null}
+    <div
+      style={{
+        borderBottom: embedded ? "none" : "1px solid var(--border)",
+        background: embedded ? "transparent" : "var(--surface)",
+        flex: "none",
+      }}
+    >
+      {!embedded ? (
+        <div className="row-between" style={{ padding: "8px 14px" }}>
+          <div className="row wrap" style={{ gap: 7 }}>
+            <Sparkles size={14} style={{ color: "var(--accent)" }} aria-hidden />
+            <span className="small strong">Pending replies</span>
+            <Badge tone="amber">{drafts.length} awaiting approval</Badge>
+            {!open ? <span className="xs muted">· Expand to review</span> : null}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon={open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            onClick={() => setOpen((value) => !value)}
+            aria-label={open ? "Collapse pending replies" : "Expand pending replies"}
+            aria-expanded={open}
+            title={open ? "Collapse" : "Expand"}
+          />
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          onClick={() => setOpen((value) => !value)}
-          aria-label={open ? "Collapse pending replies" : "Expand pending replies"}
-          aria-expanded={open}
-          title={open ? "Collapse" : "Expand"}
-        />
-      </div>
+      ) : null}
 
-      {open ? (
-        <div style={{ maxHeight: 240, overflow: "auto", padding: "0 14px 10px", display: "grid", gap: 8 }}>
+      {open || embedded ? (
+        <div
+          style={{
+            maxHeight: embedded ? "none" : 240,
+            overflow: embedded ? "visible" : "auto",
+            padding: embedded ? 0 : "0 14px 10px",
+            display: "grid",
+            gap: 8,
+          }}
+        >
           {drafts.map((draft) => {
             const rowBusy = busy && busy.id === draft.id ? busy.action : null;
             const isActiveConversation = draft.conversation_id === activeConversationId;
             const editing = editingId === draft.id;
+            const draftContact =
+              draft.conversation_contact_name ||
+              draft.conversation_contact_phone ||
+              `Conversation #${draft.conversation_id}`;
             return (
-              <div key={draft.id} className="card" style={{ padding: "9px 11px" }}>
-                <div className="row wrap" style={{ gap: 6, marginBottom: 5 }}>
+              <div key={draft.id} className="card" style={{ padding: "10px 12px" }}>
+                <div className="row wrap" style={{ gap: 6, marginBottom: 5, alignItems: "center" }}>
                   {isActiveConversation ? (
-                    <Badge tone="brand">This conversation</Badge>
+                    <>
+                      <span className="small strong truncate" style={{ maxWidth: 210 }}>
+                        {draftContact}
+                      </span>
+                      <Badge tone="brand">This conversation</Badge>
+                    </>
                   ) : (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => onOpenConversation(draft.conversation_id)}
-                      title="Open this conversation"
+                      title={`Open conversation with ${draftContact}`}
+                      style={{ paddingLeft: 4, paddingRight: 6 }}
                     >
-                      Conversation #{draft.conversation_id}
+                      {draftContact}
                     </Button>
                   )}
                   {draft.language ? <Badge tone="muted">{languageLabel(draft.language) || draft.language}</Badge> : null}

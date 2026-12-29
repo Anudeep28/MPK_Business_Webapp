@@ -48,26 +48,41 @@ The dashboard refreshes automatically; the refresh button forces an update.
 
 ## 3. Inbox
 
-The Inbox is where WhatsApp messages, voice notes and calls land.
+The Inbox is where WhatsApp messages, voice notes and calls land. It is split into two
+clearly labelled panes: the **Conversation list** on the left and the **open conversation**
+on the right.
 
-1. **Left column** lists conversations. A coloured count means unread messages.
-   Filter by *All / Unread / Open / Archived* or search by name, phone or text.
-2. **Right column** shows the conversation:
-   - Blue-grey bubble on the left = message from the customer.
-   - Green bubble on the right = your message.
-   - Voice notes show a player plus a transcript (when ElevenLabs is connected, or when
-     a test transcript was supplied).
-3. Under an inbound message you will see the **AI extraction card**: what the app
+- **Top summary** — a slim row of chips shows open conversations, unread messages and
+  **N drafts to review**. Click *N drafts to review* to open the **AI reply drafts** drawer
+  from anywhere in the Inbox.
+- **Left pane — Conversation list.** Choose a chat and it opens on the right (on a phone
+  the thread opens full-screen with a back arrow). A coloured count means unread messages.
+  Filter by *All / Unread / Open / Archived* or search by name, phone or text. Each row
+  shows the customer's name, role, channel and last write time; **Draft ready** marks a
+  chat that already has a reply draft waiting.
+- **Right pane — Open conversation.** The header shows who you are talking to, unread
+  count and the actions *Mark read*, *Archive*, *Contact details* and refresh.
+
+1. **Messages** — blue-grey bubble on the left = message from the customer; green bubble
+   on the right = your message. Voice notes show a player plus a transcript (when
+   ElevenLabs is connected, or when a test transcript was supplied).
+2. Under an inbound message you will see the **AI extraction card**: what the app
    understood — sale or rent, property type, locality, area, price, buyer budget,
    etc. — with a confidence score. If something was created automatically you can jump
    to the property or requirement.
-4. **Reply drafting** — click *Generate AI reply*; the app drafts a response in the
-   customer's language using your business details and the extracted data. Edit it,
-   then **Approve & send**. Nothing is sent automatically unless you turn off
-   *require approval* in Settings.
-5. **Re-extract** — if the AI missed something, edit nothing: click *Re-extract* after
+3. **Reply drafting** — the **Reply** box sits at the bottom. Type a reply, or click
+   *Generate AI reply* to have the app draft one in the customer's language from your
+   business details and the extracted data. Nothing is sent until you press **Send** or
+   approve a draft.
+   - *Review pending draft* opens this conversation's pending draft in place; edit it,
+     then **Approve & send**.
+   - **All drafts** — click *N drafts to review* at the top. The **AI reply drafts** drawer
+     lists every pending draft with the customer's name; edit, discard, approve, or click
+     a name to jump to that conversation.
+   - Replies are only sent automatically if you turn off *require approval* in Settings.
+4. **Re-extract** — if the AI missed something, edit nothing: click *Re-extract* after
    the message is corrected, or add the property manually.
-6. **Details drawer** — phone number, roles, linked listings/requirements, owner notes,
+5. **Details drawer** — phone number, roles, linked listings/requirements, owner notes,
    call history. If a **friend or family member** messages the business number, use
    **Mark as personal** here: the conversation is still stored, but the AI never reads
    those messages and never drafts replies for that contact. The button toggles back to

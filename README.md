@@ -49,7 +49,7 @@ More: [requirements](docs/screenshots/requirements.png) ·
 | **Property photos** | Managed gallery per listing: multi-photo upload + PDF brochures, cover image, captions, remove, SHA-256 dedupe, source/provenance. Inbound WhatsApp photos are stored on the message; seller/broker photos around a property offer are auto-saved to that property, buyer photos stay in Inbox until **Save to property**; `Add from Inbox` picks unassigned photos; list shows cover thumbnail + count |
 | **Matching** | Explainable 0–100 buyer ↔ listing scores with reasons; match status workflow |
 | **Text-to-SQL** | Schema-aware NL→SQL for reads with strict sqlglot guardrails + read-only execution; writes go through validated, previewed, confirmed plans |
-| **Operations** | Conversation inbox with AI reply drafts, follow-up tasks, CSV exports, CSV + WhatsApp chat-export imports, encrypted API keys, automated backups |
+| **Operations** | Conversation inbox with clearly labelled **Conversation list** / **Open conversation** panes, AI extraction cards, per-chat reply composer and a dedicated **AI reply drafts** drawer (customer name, edit, discard, approve & send), follow-up tasks, CSV exports, CSV + WhatsApp chat-export imports, encrypted API keys, automated backups |
 | **Local AI roadmap** | Provider abstraction already supports local LLM/STT/TTS (AI4Bharat, faster-whisper, IndicTTS, Ollama/vLLM) — see [docs/ROADMAP_LOCAL_AI.md](docs/ROADMAP_LOCAL_AI.md) |
 
 ## Quick start (Windows laptop)

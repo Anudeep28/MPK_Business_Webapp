@@ -106,6 +106,9 @@ class ReplyDraftRead(ORMModel):
     sent_message_id: int | None = None
     error: str | None = None
     created_at: datetime | None = None
+    # Enriched by GET /inbox/drafts so the Drafts drawer can show who a draft is for.
+    conversation_contact_name: str | None = None
+    conversation_contact_phone: str | None = None
 
 
 class ReplyDraftCreate(BaseModel):

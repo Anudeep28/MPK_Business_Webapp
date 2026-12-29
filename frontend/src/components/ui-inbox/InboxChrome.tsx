@@ -1,70 +1,72 @@
-/** Presentational chrome for the Inbox: stats strip, list rows and thread header. */
+/** Presentational chrome for the Inbox: overview bar, list rows and thread header. */
 import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ArrowRight,
   CheckCheck,
+  Clock,
+  MessageSquare,
   RefreshCw,
   Sparkles,
   User,
 } from "lucide-react";
 import type { ConversationDetail, ConversationListItem, InboxStats } from "../../lib/types";
 import { relativeTime, titleCase } from "../../lib/format";
-import { Avatar, Badge, Button, Card, Skeleton } from "../ui";
-import { channelMeta, intentMeta, roleLabel, roleTone } from "./inbox-utils";
+import { Avatar, Badge, Button } from "../ui";
+import { channelMeta, roleLabel, roleTone } from "./inbox-utils";
 
-/* -------------------------------------------------------------- stats strip */
+/* ----------------------------------------------------------- overview bar */
 
-export function InboxStatsStrip({
+export function InboxOverviewBar({
   stats,
   loading,
   error,
+  draftCount,
+  onOpenDrafts,
   onRetry,
-  narrow,
 }: {
   stats: InboxStats | null;
   loading: boolean;
   error: string | null;
+  draftCount: number;
+  onOpenDrafts: () => void;
   onRetry: () => void;
-  narrow: boolean;
 }) {
-  if (error && !stats) {
-    return (
-      <Card className="card-pad mb-4">
-        <div className="row-between wrap">
-          <span className="small muted">Inbox stats are unavailable: {error}</span>
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            Retry
-          </Button>
-        </div>
-      </Card>
-    );
-  }
-
-  const items: { label: string; value: number | undefined }[] = [
-    { label: narrow ? "Open" : "Open conversations", value: stats?.open_conversations },
-    { label: narrow ? "Unread" : "Unread messages", value: stats?.unread_messages },
-    { label: narrow ? "Drafts" : "Awaiting approval", value: stats?.awaiting_approval },
-    { label: narrow ? "Today" : "Messages today", value: stats?.messages_today },
-  ];
-  if (!narrow) items.push({ label: "AI processed today", value: stats?.ai_processed_today });
+  const value = (input: number | undefined | null) =>
+    loading && input === undefined ? "…" : input === undefined || input === null ? "–" : input;
+  const unread = stats?.unread_messages ?? 0;
 
   return (
-    <div className="stat-strip mb-4" role="group" aria-label="Inbox summary">
-      {items.map((item) => (
-        <div key={item.label}>
-          <div className="label">{item.label}</div>
-          <div className="value">
-            {loading && item.value === undefined ? (
-              <Skeleton height={18} width={38} />
-            ) : item.value === undefined ? (
-              "—"
-            ) : (
-              item.value
-            )}
-          </div>
-        </div>
-      ))}
+    <div className="inbox-overview" role="group" aria-label="Inbox overview">
+      <span className="inbox-overview-item">
+        <MessageSquare size={13} aria-hidden />
+        <strong>{value(stats?.open_conversations)}</strong> open conversations
+      </span>
+      <span className={`inbox-overview-item ${unread > 0 ? "is-unread" : ""}`}>
+        {unread > 0 ? <span className="inbox-overview-dot" aria-hidden /> : null}
+        <strong>{value(stats?.unread_messages)}</strong> unread
+      </span>
+      {draftCount > 0 ? (
+        <button type="button" className="inbox-overview-drafts" onClick={onOpenDrafts}>
+          <Sparkles size={13} aria-hidden />
+          <strong>{draftCount}</strong> draft{draftCount === 1 ? "" : "s"} to review
+          <ArrowRight size={13} aria-hidden />
+        </button>
+      ) : (
+        <span className="inbox-overview-item inbox-overview-muted">No drafts waiting</span>
+      )}
+      <span className="inbox-overview-item inbox-overview-muted">
+        <Clock size={13} aria-hidden /> {value(stats?.messages_today)} messages today
+      </span>
+      <span className="inbox-overview-item inbox-overview-muted">
+        <Sparkles size={13} aria-hidden /> {value(stats?.ai_processed_today)} AI processed today
+      </span>
+      {error ? (
+        <button type="button" className="inbox-overview-retry" onClick={onRetry}>
+          Refresh stats
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -85,14 +87,13 @@ export function ConversationRow({
   const ChannelIcon = channel.icon;
   const role = roleLabel(item.contact_roles);
   const preview = item.last_message_preview || "No messages yet";
-  const lastIntent = item.last_intent ? intentMeta(item.last_intent) : null;
   const unread = Math.max(0, item.unread_count || 0);
 
   return (
     <div
       role="button"
       tabIndex={0}
-      className={`chat-item ${active ? "active" : ""}`}
+      className={`chat-item ${active ? "active" : ""} ${unread > 0 ? "has-unread" : ""}`}
       onClick={() => onSelect(item.id)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
@@ -101,43 +102,42 @@ export function ConversationRow({
         }
       }}
       aria-current={active ? "true" : undefined}
-      aria-label={`Open conversation with ${name}`}
+      aria-label={`Open conversation with ${name}${unread > 0 ? `, ${unread} unread` : ""}`}
       style={{ cursor: "pointer" }}
     >
       <Avatar name={name} />
-      <div className="chat-item-main" style={{ display: "grid", gap: 2, minWidth: 0 }}>
-        <div className="row" style={{ gap: 6, minWidth: 0 }}>
-          <span className="chat-name truncate" style={{ minWidth: 0, flex: 1 }}>
-            {name}
-          </span>
-          <Badge tone={roleTone(item.contact_roles?.[0])}>{role}</Badge>
+      <div className="chat-item-main">
+        <div className="chat-item-top">
+          <span className="chat-name truncate">{name}</span>
           <span className="chat-time">{relativeTime(item.last_message_at)}</span>
         </div>
-        <div className="row" style={{ gap: 6, minWidth: 0, justifyContent: "space-between" }}>
-          <span className="chat-preview" title={preview} style={{ minWidth: 0, flex: 1 }}>
+        <div className="chat-preview-row">
+          <span className="chat-preview" title={preview}>
             {preview}
           </span>
           {unread > 0 ? (
-            <span aria-label={`${unread} unread messages`} title={`${unread} unread messages`}>
-              <Badge tone="green">{unread > 99 ? "99+" : unread}</Badge>
+            <span className="chat-unread" aria-label={`${unread} unread messages`} title={`${unread} unread messages`}>
+              {unread > 99 ? "99+" : unread}
             </span>
           ) : null}
         </div>
-        <div className="row" style={{ gap: 5, minWidth: 0, flexWrap: "wrap" }}>
-          <span className="row muted xs" style={{ gap: 4 }}>
-            <ChannelIcon size={12} aria-hidden /> {channel.label}
+        <div className="chat-item-meta">
+          <span className="chat-role">{role}</span>
+          <span className="chat-meta-sep" aria-hidden>
+            ·
+          </span>
+          <span className="row" style={{ gap: 4 }}>
+            <ChannelIcon size={11} aria-hidden /> {channel.label}
           </span>
           {item.pending_reply ? (
-            <span title="AI reply draft awaiting approval">
-              <Badge tone="amber">
-                <Sparkles size={10} /> Draft
-              </Badge>
-            </span>
-          ) : null}
-          {lastIntent ? (
-            <span className="xs muted" title="Last detected intent">
-              · {lastIntent.label}
-            </span>
+            <>
+              <span className="chat-meta-sep" aria-hidden>
+                ·
+              </span>
+              <span className="chat-draft-flag" title="AI reply draft awaiting approval">
+                <Sparkles size={10} aria-hidden /> Draft ready
+              </span>
+            </>
           ) : null}
         </div>
       </div>
@@ -145,7 +145,7 @@ export function ConversationRow({
   );
 }
 
-/* -------------------------------------------------------------- thread header */
+/* ------------------------------------------------------------ thread header */
 
 export function ThreadHeader({
   conversation,
@@ -186,11 +186,10 @@ export function ThreadHeader({
         title="Back to conversations"
       />
       <Avatar name={name} />
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div className="row wrap" style={{ gap: 6 }}>
-          <strong className="truncate" style={{ fontSize: 14, maxWidth: 260 }}>
-            {name}
-          </strong>
+      <div className="thread-identity">
+        <div className="inbox-pane-kicker">Open conversation</div>
+        <div className="row wrap" style={{ gap: 6, alignItems: "center" }}>
+          <strong className="thread-name truncate">{name}</strong>
           {roles.slice(0, 2).map((role) => (
             <Badge key={role} tone={roleTone(role)}>
               {titleCase(role)}
@@ -199,16 +198,16 @@ export function ThreadHeader({
           <Badge tone={archived ? "muted" : channel.tone}>
             <ChannelIcon size={11} aria-hidden /> {archived ? "Archived" : channel.label}
           </Badge>
-          {unread > 0 ? <Badge tone="green">{unread} unread</Badge> : null}
         </div>
-        <div className="row wrap xs muted" style={{ gap: 8 }}>
+        <div className="row wrap xs muted" style={{ gap: 7 }}>
           {phone ? <span>{phone}</span> : <span>No phone number on file</span>}
           {contact?.company ? <span>· {contact.company}</span> : null}
+          {unread > 0 ? <span>· {unread} unread</span> : null}
           <span>· {conversation.messages.length} messages</span>
           {conversation.language ? <span>· {conversation.language.toUpperCase()}</span> : null}
         </div>
       </div>
-      <div className="row" style={{ gap: 4, marginLeft: "auto", flexWrap: "wrap", justifyContent: "flex-end" }}>
+      <div className="thread-actions">
         {unread > 0 ? (
           <Button
             variant="outline"
@@ -230,15 +229,9 @@ export function ThreadHeader({
         >
           {archived ? "Reopen" : "Archive"}
         </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon={<User size={15} />}
-          onClick={onOpenContact}
-          aria-label="View contact details"
-          title="View contact details"
-        />
+        <Button variant="ghost" size="sm" icon={<User size={14} />} onClick={onOpenContact} title="View contact details">
+          Contact details
+        </Button>
         <Button
           variant="ghost"
           size="sm"

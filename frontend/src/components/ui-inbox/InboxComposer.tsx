@@ -210,6 +210,10 @@ export function ReplyComposer({
         <div style={{ padding: "10px 14px 0", background: "var(--surface)", flex: "none" }}>{draftPanel}</div>
       ) : null}
       <div className="composer">
+        <div className="composer-head">
+          <span className="strong small">Reply</span>
+          <span className="xs muted">Write below, or generate an AI draft — nothing sends until you press Send or approve a draft.</span>
+        </div>
         <Textarea
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -237,7 +241,7 @@ export function ReplyComposer({
             Generate AI reply
           </Button>
           {existingDraft && !draft ? (
-            <Button variant="ghost" size="sm" icon={<Eye size={14} />} onClick={() => openDraft(existingDraft)}>
+            <Button variant="outline" size="sm" icon={<Eye size={14} />} onClick={() => openDraft(existingDraft)}>
               Review pending draft
             </Button>
           ) : null}

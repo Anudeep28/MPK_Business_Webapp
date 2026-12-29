@@ -347,7 +347,11 @@ def test_reply_draft_generate_edit_approve_simulator(client):
 
     sent_drafts = client.get("/api/inbox/drafts", params={"status": "sent"})
     assert sent_drafts.status_code == 200
-    assert any(row["id"] == draft["id"] for row in sent_drafts.json())
+    listed_draft = next((row for row in sent_drafts.json() if row["id"] == draft["id"]), None)
+    assert listed_draft is not None
+    # The Drafts drawer needs to show who a draft is for, not just "Conversation #3".
+    assert listed_draft["conversation_contact_name"] == "Rental Seeker"
+    assert listed_draft["conversation_contact_phone"] == "+919876500017"
 
 
 def test_get_single_message(client):

@@ -211,7 +211,9 @@ Windows laptop (owner's)
 - **AI extraction card** under each inbound message: intent, confidence, language, extracted
   fields, missing fields, created property/requirement link, warnings, **Re-extract**.
 - **Reply drafting in the customer's language** (English/Hindi/Marathi) with **Approve / Edit /
-  Discard**; nothing is sent automatically. Pending replies are listed at the top.
+  Discard**; nothing is sent automatically. The **N drafts to review** chip at the top opens
+  the **AI reply drafts** drawer (each draft shows the customer's name); inside a chat, the
+  **Reply** box offers *Review pending draft* for that conversation.
 - **Contact 360** drawer: roles, linked properties/requirements, call history, owner notes, and
   **Mark as personal** (stops AI processing for friends/family).
 - Calls and missed calls appear as records with transcripts/summaries and follow-up prompts.

@@ -707,7 +707,36 @@ def list_drafts(
     if conversation_id is not None:
         stmt = stmt.where(ReplyDraft.conversation_id == conversation_id)
     rows = db.execute(stmt).scalars().all()
-    return [_draft_read(draft) for draft in rows]
+    reads = [_draft_read(draft) for draft in rows]
+    if rows:
+        # Resolve the customer behind each draft so the Drafts drawer can show a
+        # name instead of "Conversation #3".
+        conversation_ids = {draft.conversation_id for draft in rows}
+        conversation_contacts = {
+            int(row[0]): row[1]
+            for row in db.execute(
+                select(Conversation.id, Conversation.contact_id).where(
+                    Conversation.id.in_(conversation_ids)
+                )
+            ).all()
+        }
+        contact_ids = {cid for cid in conversation_contacts.values() if cid}
+        contacts = (
+            {
+                contact.id: contact
+                for contact in db.execute(
+                    select(Contact).where(Contact.id.in_(contact_ids))
+                ).scalars().all()
+            }
+            if contact_ids
+            else {}
+        )
+        for read in reads:
+            contact = contacts.get(conversation_contacts.get(read.conversation_id) or 0)
+            if contact is not None:
+                read.conversation_contact_name = contact.name or contact.phone_e164 or contact.phone_raw
+                read.conversation_contact_phone = contact.phone_e164 or contact.phone_raw
+    return reads
 
 
 @router.patch("/drafts/{draft_id}", response_model=ReplyDraftRead)

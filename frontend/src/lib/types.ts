@@ -562,6 +562,8 @@ export type ReplyDraft = {
   sent_message_id: number | null;
   error: string | null;
   created_at: string | null;
+  conversation_contact_name?: string | null;
+  conversation_contact_phone?: string | null;
 };
 
 export type InboxStats = {

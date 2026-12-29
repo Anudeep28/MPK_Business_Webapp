@@ -1,11 +1,13 @@
 /** Inbox — master/detail WhatsApp-style conversation workspace with AI extraction. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { FlaskConical, MessageSquare, RefreshCw, SearchX } from "lucide-react";
+import { FlaskConical, MessageSquare, RefreshCw, SearchX, Sparkles } from "lucide-react";
 import { api } from "../lib/api";
 import { useAsync, useDebouncedValue, useMediaQuery } from "../lib/hooks";
 import {
+  Badge,
   Button,
+  Drawer,
   EmptyState,
   ErrorState,
   LoadingBlock,
@@ -15,7 +17,7 @@ import {
   Tabs,
   useToast,
 } from "../components/ui";
-import { ConversationRow, InboxStatsStrip, ThreadHeader } from "../components/ui-inbox/InboxChrome";
+import { ConversationRow, InboxOverviewBar, ThreadHeader } from "../components/ui-inbox/InboxChrome";
 import { InboxContactDrawer } from "../components/ui-inbox/InboxContactDrawer";
 import { ReplyComposer } from "../components/ui-inbox/InboxComposer";
 import { PendingReplies } from "../components/ui-inbox/InboxDrafts";
@@ -50,6 +52,7 @@ export default function InboxPage() {
   const [tab, setTab] = useState<InboxTab>("all");
   const [busy, setBusy] = useState<"read" | "archive" | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [draftsOpen, setDraftsOpen] = useState(false);
   const shellRef = useRef<HTMLDivElement>(null);
 
   const parsedRouteId = params.conversationId !== undefined ? Number(params.conversationId) : Number.NaN;
@@ -151,17 +154,20 @@ export default function InboxPage() {
 
   const conversation = detail.data;
   const filtered = search.trim().length > 0 || tab !== "all";
-  const pendingDraftCount = drafts.data?.length ?? 0;
+  const pendingDraftCount = drafts.data?.length ?? stats.data?.awaiting_approval ?? 0;
+
+  /* The Drafts drawer closes itself once the last draft has been handled. */
+  useEffect(() => {
+    if (draftsOpen && !drafts.loading && Array.isArray(drafts.data) && drafts.data.length === 0) {
+      setDraftsOpen(false);
+    }
+  }, [draftsOpen, drafts.loading, drafts.data]);
 
   return (
     <div className="page">
       <PageHeader
         title="Inbox"
-        subtitle={
-          stats.data
-            ? `${stats.data.open_conversations} open conversations · ${stats.data.unread_messages} unread · ${pendingDraftCount} replies awaiting approval`
-            : "WhatsApp conversations, voice notes and AI drafts in one place."
-        }
+        subtitle="Choose a chat on the left, read and reply on the right — AI extraction and reply drafts stay with each customer."
         actions={
           <Button variant="outline" size="sm" icon={<RefreshCw size={14} />} onClick={reloadAll} title="Refresh the inbox">
             Refresh
@@ -169,41 +175,52 @@ export default function InboxPage() {
         }
       />
 
-      <InboxStatsStrip
+      <InboxOverviewBar
         stats={stats.data}
         loading={stats.loading}
         error={stats.error}
+        draftCount={pendingDraftCount}
+        onOpenDrafts={() => setDraftsOpen(true)}
         onRetry={stats.reload}
-        narrow={isNarrow}
       />
 
       <div className={`chat-shell ${activeId !== null ? "detail-open" : ""}`} ref={shellRef}>
-        <section className="chat-list" aria-label="Conversations">
+        <section className="chat-list" aria-label="Conversation list">
           <div className="chat-list-header">
+            <div className="inbox-pane-head">
+              <div>
+                <div className="inbox-pane-kicker">Conversation list</div>
+                <h2 className="inbox-pane-title">Conversations</h2>
+                <div className="inbox-pane-hint">Choose a chat to open it on the right.</div>
+              </div>
+              <Badge tone="muted">{list.total}</Badge>
+            </div>
             <SearchInput value={search} onChange={setSearch} placeholder="Search name, phone or message…" />
             <div style={{ overflowX: "auto", paddingBottom: 2 }}>
               <Tabs items={INBOX_TABS} value={tab} onChange={setTab} />
             </div>
-            <div className="row-between">
-              <span className="row xs muted" style={{ gap: 6 }}>
-                {list.loading && list.items.length > 0 ? <span className="spinner" style={{ width: 11, height: 11 }} /> : null}
-                {list.loading && list.items.length === 0
-                  ? "Loading…"
-                  : `${list.total} ${list.total === 1 ? "conversation" : "conversations"}`}
-              </span>
-              {filtered ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSearch("");
-                    setTab("all");
-                  }}
-                >
-                  Clear filters
-                </Button>
-              ) : null}
-            </div>
+            {filtered || list.loading ? (
+              <div className="row-between">
+                <span className="row xs muted" style={{ gap: 6 }}>
+                  {list.loading ? <span className="spinner" style={{ width: 11, height: 11 }} /> : null}
+                  {filtered
+                    ? `${list.total} matching conversation${list.total === 1 ? "" : "s"}`
+                    : "Refreshing…"}
+                </span>
+                {filtered ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSearch("");
+                      setTab("all");
+                    }}
+                  >
+                    Clear filters
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div className="chat-items" style={{ flex: 1 }}>
@@ -287,11 +304,38 @@ export default function InboxPage() {
               }
             />
           ) : activeId === null ? (
-            <EmptyState
-              icon={MessageSquare}
-              title="Select a conversation"
-              description="Choose a conversation from the list to read messages, review AI extraction and send a reply."
-            />
+            <div className="inbox-guide">
+              <div className="inbox-guide-icon">
+                <MessageSquare size={24} />
+              </div>
+              <div className="inbox-pane-kicker">Conversation thread</div>
+              <h3>Choose a conversation to get started</h3>
+              <p>
+                Pick a chat from the list on the left. Its messages, AI extraction card and reply box
+                will open here.
+              </p>
+              <div className="inbox-guide-steps">
+                <span>
+                  <b>1</b> Choose a conversation
+                </span>
+                <span>
+                  <b>2</b> Review the AI extraction
+                </span>
+                <span>
+                  <b>3</b> Reply or approve a draft
+                </span>
+              </div>
+              {pendingDraftCount > 0 ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  icon={<Sparkles size={13} />}
+                  onClick={() => setDraftsOpen(true)}
+                >
+                  Review {pendingDraftCount} pending draft{pendingDraftCount === 1 ? "" : "s"}
+                </Button>
+              ) : null}
+            </div>
           ) : detail.loading && !conversation ? (
             <LoadingBlock label="Loading conversation…" />
           ) : detail.notFound ? (
@@ -317,15 +361,6 @@ export default function InboxPage() {
                 onOpenContact={() => setDrawerOpen(true)}
                 onRefresh={detail.reload}
                 onBack={backToList}
-              />
-              <PendingReplies
-                drafts={drafts.data ?? []}
-                loading={drafts.loading}
-                error={drafts.error}
-                activeConversationId={activeId}
-                onRefresh={reloadAll}
-                onRetry={drafts.reload}
-                onOpenConversation={selectConversation}
               />
               <MessageThread
                 conversationId={conversation.id}
@@ -355,6 +390,33 @@ export default function InboxPage() {
           onClose={() => setDrawerOpen(false)}
           onConversationUpdated={reloadAll}
         />
+      ) : null}
+
+      {draftsOpen ? (
+        <Drawer
+          open
+          onClose={() => setDraftsOpen(false)}
+          title="AI reply drafts"
+          sub={
+            pendingDraftCount > 0
+              ? `${pendingDraftCount} draft${pendingDraftCount === 1 ? "" : "s"} waiting for your approval — edit, discard or approve & send.`
+              : "Drafts waiting for your approval appear here."
+          }
+        >
+          <PendingReplies
+            drafts={drafts.data ?? []}
+            loading={drafts.loading}
+            error={drafts.error}
+            activeConversationId={activeId}
+            onRefresh={reloadAll}
+            onRetry={drafts.reload}
+            onOpenConversation={(id) => {
+              setDraftsOpen(false);
+              selectConversation(id);
+            }}
+            embedded
+          />
+        </Drawer>
       ) : null}
     </div>
   );
