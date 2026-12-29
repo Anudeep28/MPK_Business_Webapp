@@ -137,3 +137,18 @@ class PropertyMedia(Base, TimestampMixin):
     mime_type: Mapped[str | None] = mapped_column(String(120))
     size_bytes: Mapped[int | None] = mapped_column(Integer)
     caption: Mapped[str | None] = mapped_column(String(300))
+    # Gallery management / provenance ------------------------------------
+    #: "manual" (owner upload), "meta" (WhatsApp Cloud API), "simulator", "twilio", "import".
+    source: Mapped[str] = mapped_column(String(20), default="manual", nullable=False)
+    #: The inbound message this photo/document came from, when not a manual upload.
+    source_message_id: Mapped[int | None] = mapped_column(
+        ForeignKey("messages.id", ondelete="SET NULL"), index=True
+    )
+    source_contact_id: Mapped[int | None] = mapped_column(
+        ForeignKey("contacts.id", ondelete="SET NULL"), index=True
+    )
+    is_cover: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    sort_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    #: SHA-256 of the file bytes; used to stop the same photo being saved twice.
+    sha256: Mapped[str | None] = mapped_column(String(64), index=True)
+    auto_attached: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

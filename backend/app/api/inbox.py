@@ -127,12 +127,14 @@ def _message_read(
     message: Message,
     extraction: Extraction | None = None,
     draft: ReplyDraft | None = None,
+    attachments: list | None = None,
 ) -> MessageRead:
     read = MessageRead.model_validate(message)
     if extraction is not None:
         read.extraction = ExtractionRead.model_validate(extraction)
     if draft is not None:
         read.reply_draft = ReplyDraftRead.model_validate(draft)
+    read.property_attachments = list(attachments or [])
     return read
 
 
@@ -147,7 +149,10 @@ def _message_read_single(db: Session, message: Message) -> MessageRead:
         .where(ReplyDraft.in_reply_to_message_id == message.id)
         .order_by(ReplyDraft.created_at.desc())
     ).scalars().first()
-    return _message_read(message, extraction, draft)
+    from app.services import media_library
+
+    attachments = media_library.attachments_map(db, [message.id]).get(message.id, [])
+    return _message_read(message, extraction, draft, attachments)
 
 
 def _draft_read(draft: ReplyDraft) -> ReplyDraftRead:
@@ -324,8 +329,16 @@ def get_conversation(conversation_id: int, db: DbSession) -> ConversationDetail:
     message_ids = [message.id for message in messages]
     extractions = _extraction_map(db, message_ids)
     drafts = _draft_map(db, message_ids)
+    from app.services import media_library
+
+    attachments = media_library.attachments_map(db, message_ids)
     message_reads = [
-        _message_read(message, extractions.get(message.id), drafts.get(message.id))
+        _message_read(
+            message,
+            extractions.get(message.id),
+            drafts.get(message.id),
+            attachments.get(message.id, []),
+        )
         for message in messages
     ]
     pending_draft = db.execute(

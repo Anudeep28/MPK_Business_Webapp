@@ -9,11 +9,13 @@ import mimetypes
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, Query, UploadFile
 
 from app.config import settings
+from app.deps import DbSession
 from app.errors import ValidationError
 from app.schemas.ingest import MediaUploadResponse
+from app.schemas.media import InboxMediaRead
 
 router = APIRouter(prefix="/media", tags=["media"])
 
@@ -73,3 +75,18 @@ def resolve_media_path(path: str) -> Path:
 def upload(file: UploadFile = File(...)) -> MediaUploadResponse:
     path, mime, size = save_upload(file)
     return MediaUploadResponse(ok=True, path=path, url=public_url(path), mime_type=mime, size=size)
+
+
+@router.get("/inbox", response_model=list[InboxMediaRead])
+def inbox_media(
+    db: DbSession,
+    limit: int = Query(60, ge=1, le=100),
+    contact_id: int | None = Query(None),
+) -> list[InboxMediaRead]:
+    """Inbound photos/PDFs from the Inbox that are not yet on any property.
+
+    Used by the "Add from Inbox" picker on the property photo gallery.
+    """
+    from app.services import media_library
+
+    return media_library.unassigned_inbound_media(db, limit=limit, contact_id=contact_id)

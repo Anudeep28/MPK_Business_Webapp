@@ -133,11 +133,17 @@ export function PropertiesTable({
                 }}
               >
                 <div className="row-between" style={{ alignItems: "flex-start", gap: 10 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="strong truncate">{propertyTitle(item)}</div>
-                    <div className="xs muted truncate">
-                      {item.code || `#${item.id}`} · {item.locality || "No locality"}
-                      {item.pincode ? ` · ${item.pincode}` : ""}
+                  <div className="row" style={{ gap: 9, alignItems: "center", minWidth: 0 }}>
+                    {item.cover_photo_url ? (
+                      <img src={item.cover_photo_url} alt="" className="property-thumb" style={{ width: 38, height: 38 }} loading="lazy" />
+                    ) : null}
+                    <div style={{ minWidth: 0 }}>
+                      <div className="strong truncate">{propertyTitle(item)}</div>
+                      <div className="xs muted truncate">
+                        {item.code || `#${item.id}`} · {item.locality || "No locality"}
+                        {item.pincode ? ` · ${item.pincode}` : ""}
+                        {item.photo_count > 0 ? ` · ${item.photo_count} photo${item.photo_count === 1 ? "" : "s"}` : ""}
+                      </div>
                     </div>
                   </div>
                   <div className="row" style={{ gap: 5, flex: "none" }}>
@@ -228,13 +234,21 @@ export function PropertiesTable({
                 aria-label={`Open ${propertyTitle(item)}`}
               >
                 <td>
-                  <div className="cell-main truncate" style={{ maxWidth: 280 }}>
-                    {propertyTitle(item)}
-                  </div>
-                  <div className="cell-sub">
-                    {item.code || `#${item.id}`}
-                    {item.locality ? ` · ${item.locality}` : ""}
-                    {item.pincode ? ` · ${item.pincode}` : ""}
+                  <div className="row" style={{ gap: 10, alignItems: "center" }}>
+                    {item.cover_photo_url ? (
+                      <img src={item.cover_photo_url} alt="" className="property-thumb" loading="lazy" />
+                    ) : null}
+                    <div style={{ minWidth: 0 }}>
+                      <div className="cell-main truncate" style={{ maxWidth: 280 }}>
+                        {propertyTitle(item)}
+                      </div>
+                      <div className="cell-sub">
+                        {item.code || `#${item.id}`}
+                        {item.locality ? ` · ${item.locality}` : ""}
+                        {item.pincode ? ` · ${item.pincode}` : ""}
+                        {item.photo_count > 0 ? ` · ${item.photo_count} photo${item.photo_count === 1 ? "" : "s"}` : ""}
+                      </div>
+                    </div>
                   </div>
                 </td>
                 <td>

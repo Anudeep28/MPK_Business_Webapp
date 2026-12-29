@@ -348,6 +348,13 @@ Response models are in `app/schemas/`. `*` = owner differs.
 | GET/POST `/properties`, GET/PATCH/DELETE `/properties/{id}` | Page[PropertyListItem] / PropertyRead | lead |
 | GET `/properties/{id}` | PropertyDetail | lead |
 | POST `/properties/{id}/verify` | PropertyRead | lead |
+| GET `/properties/{id}/media` | list[PropertyMediaRead] (ordered: cover first) | C |
+| POST `/properties/{id}/media` | PropertyMediaRead (single photo/PDF upload; optional `caption` form field) | C |
+| POST `/properties/{id}/media/bulk` | PropertyMediaBulkResult (multipart `files`; per-file errors) | C |
+| PATCH `/properties/{id}/media/{media_id}` | PropertyMediaRead (`caption`, `is_cover`) | C |
+| DELETE `/properties/{id}/media/{media_id}` | OkResponse (gallery copy only; Inbox original kept) | C |
+| POST `/properties/{id}/media/from-message` | PropertyMediaBulkResult (`message_ids` from the Inbox) | C |
+| GET `/media/inbox` | list[InboxMediaRead] (unassigned inbound photos/PDFs; `limit`, `contact_id`) | C |
 | GET `/properties/{id}/matches` | list[MatchRead] | C |
 | GET `/properties/{id}/duplicates` | list[DuplicateCandidate] | C |
 | POST `/properties/merge` | MergeResult | C |
@@ -380,7 +387,7 @@ Response models are in `app/schemas/`. `*` = owner differs.
 | POST `/settings/test` | ProviderTestResult | D |
 | GET `/settings/system`, POST `/settings/backup` | SystemInfo / BackupResult | D |
 | GET/POST `/settings/localities`, PATCH/DELETE `/settings/localities/{id}` | LocalityRead | D |
-| POST `/simulator/message`, POST `/simulator/audio`, POST `/simulator/call` | IngestResponse / TranscribeResponse | B |
+| POST `/simulator/message`, POST `/simulator/photo`, POST `/simulator/audio`, POST `/simulator/call` | IngestResponse / extended result / TranscribeResponse | B |
 | POST `/public/enquiry` | WebsiteEnquiryResponse (public website form: honeypot + per-IP rate limit, no data returned) | lead |
 | GET `/simulator/samples` | list[dict] | B |
 | POST `/simulator/reset` | OkResponse | B |

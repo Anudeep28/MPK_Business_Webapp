@@ -163,6 +163,42 @@ class PropertyMediaRead(ORMModel):
     path: str
     mime_type: str | None = None
     caption: str | None = None
+    url: str | None = None
+    original_name: str | None = None
+    size_bytes: int | None = None
+    source: str = "manual"
+    source_message_id: int | None = None
+    source_contact_id: int | None = None
+    source_contact_name: str | None = None
+    conversation_id: int | None = None
+    auto_attached: bool = False
+    is_cover: bool = False
+    sort_order: int = 0
+    created_at: datetime | None = None
+
+
+class PropertyMediaUpdate(BaseModel):
+    """Partial update for one gallery item (caption and/or cover flag)."""
+
+    caption: str | None = Field(default=None, max_length=300)
+    is_cover: bool | None = None
+
+
+class AttachMessageMediaRequest(BaseModel):
+    """Attach the media of one or more inbound messages to a property."""
+
+    message_ids: list[int] = Field(min_length=1, max_length=50)
+
+
+class MediaUploadError(BaseModel):
+    filename: str | None = None
+    message: str
+
+
+class PropertyMediaBulkResult(BaseModel):
+    added: list[PropertyMediaRead] = []
+    duplicates: list[PropertyMediaRead] = []
+    errors: list[MediaUploadError] = []
 
 
 class PropertyRead(PropertyBase, ORMModel):
@@ -206,6 +242,7 @@ class PropertyMini(BaseModel):
 class PropertyListItem(PropertyRead):
     source_contact_name: str | None = None
     photo_count: int = 0
+    cover_photo_url: str | None = None
     match_count: int = 0
 
 

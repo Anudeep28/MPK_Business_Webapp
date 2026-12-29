@@ -43,6 +43,7 @@ import {
   useToast,
 } from "../../ui";
 import { confidencePercent, errorMessage, roleTone } from "../inbox-utils";
+import { PropertyPhotoManager } from "./PropertyPhotoManager";
 import {
   matchBudgetLabel,
   parsePropertyMatch,
@@ -256,18 +257,6 @@ export function PropertyDrawer({
   };
 
   const matchRows = Array.isArray(matches.data) ? matches.data.map(parsePropertyMatch) : [];
-  const media = property?.media ?? [];
-  const photoMedia = media.filter(
-    (item) => (item.mime_type || "").startsWith("image/") || item.kind === "photo" || item.kind === "image",
-  );
-  const photoFallbacks = (property?.photos ?? [])
-    .map((photo) => ({ url: photo.url || "", caption: photo.caption || "" }))
-    .filter((photo) => photo.url);
-  const photoItems =
-    photoMedia.length > 0
-      ? photoMedia.map((item) => ({ url: api.media.url(item.path), caption: item.caption || "Property photo" }))
-      : photoFallbacks.map((item) => ({ url: item.url, caption: item.caption || "Property photo" }));
-  const documentMedia = media.filter((item) => !photoMedia.includes(item));
   const ppsf = property ? pricePerSqft(property) : null;
   const confidence = confidencePercent(property?.confidence ?? null);
   const latitude = property?.latitude ?? null;
@@ -433,37 +422,13 @@ export function PropertyDrawer({
             </div>
 
             <div className="section-title">Photos</div>
-            {photoItems.length === 0 && documentMedia.length === 0 ? (
-              <div className="small muted">No photos or documents uploaded yet.</div>
-            ) : (
-              <>
-                {photoItems.length > 0 ? (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-                    {photoItems.map((photo) => (
-                      <a key={photo.url} href={photo.url} target="_blank" rel="noreferrer" title={photo.caption}>
-                        <img
-                          src={photo.url}
-                          alt={photo.caption}
-                          loading="lazy"
-                          style={{ width: "100%", height: 110, objectFit: "cover", borderRadius: 8, display: "block" }}
-                        />
-                      </a>
-                    ))}
-                  </div>
-                ) : null}
-                {documentMedia.length > 0 ? (
-                  <div className="list-tight" style={{ marginTop: 8 }}>
-                    {documentMedia.map((document) => (
-                      <div key={document.id} className="list-row">
-                        <a href={api.media.url(document.path)} target="_blank" rel="noreferrer" className="small">
-                          {document.caption || document.mime_type || "Open document"}
-                        </a>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </>
-            )}
+            <PropertyPhotoManager
+              property={property}
+              onChanged={() => {
+                reload();
+                onChanged();
+              }}
+            />
 
             <div className="section-title">Source &amp; AI</div>
             <KV label="Source channel" value={property.source_channel ? titleCase(property.source_channel) : "—"} />

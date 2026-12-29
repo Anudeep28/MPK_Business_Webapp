@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, File, Form, UploadFile
 from sqlalchemy import delete, func, or_, select
 
-from app.api.media import save_upload
+from app.api.media import save_bytes, save_upload
 from app.config import settings
 from app.deps import DbSession
 from app.errors import ForbiddenError, ValidationError
@@ -36,7 +36,7 @@ from app.schemas.ingest import (
     SimulatorCallRequest,
     SimulatorTextRequest,
 )
-from app.services import pipeline
+from app.services import media_library, pipeline
 from app.services.audit import record_audit
 from app.services.settings_store import get_bool
 
@@ -174,7 +174,11 @@ def simulate_message(payload: SimulatorTextRequest, db: DbSession) -> IngestResp
         timestamp=payload.timestamp,
         channel=payload.channel or Channels.WHATSAPP,
     )
-    return pipeline.handle_inbound_text(db, ingest)
+    response = pipeline.handle_inbound_text(db, ingest)
+    # Commit before returning so an immediate follow-up (e.g. the user opens the
+    # Inbox, or sends a photo next) sees this contact/message/contact.
+    db.commit()
+    return response
 
 
 @router.post("/audio", response_model=None)
@@ -213,7 +217,72 @@ def simulate_audio(
     data["transcript"] = message.transcript if message is not None else None
     data["transcript_language"] = message.transcript_language if message is not None else None
     data["media_path"] = message.media_path if message is not None else path
+    db.commit()
     return data
+
+
+@router.post("/photo", response_model=None)
+def simulate_photo(
+    db: DbSession,
+    file: UploadFile = File(...),
+    from_number: str = Form("+919876543210"),
+    contact_name: str | None = Form(None),
+    caption: str | None = Form(None),
+) -> dict[str, Any]:
+    """Upload a photo like a WhatsApp image message (caption optional).
+
+    A caption that describes a property runs through the normal extraction
+    pipeline; the photo is then saved to the property automatically.  With no
+    caption the photo waits in the Inbox and can be saved to a property from
+    the gallery's "Add from Inbox" picker or the message's "Save to property".
+    """
+    limit = settings.max_upload_mb * 1024 * 1024
+    data = file.file.read(limit + 1)
+    if not data:
+        raise ValidationError("The photo is empty.")
+    if len(data) > limit:
+        raise ValidationError(f"File is larger than {settings.max_upload_mb} MB.")
+    mime, kind, ext = media_library.sniff_media(data)
+    if kind != "photo":
+        raise ValidationError("Please upload a JPG, PNG, WebP or GIF photo.")
+    path, size = save_bytes(
+        data, filename=f"sim-photo{ext}", subdir="inbound"
+    )
+    payload = IngestTextPayload(
+        provider="simulator",
+        external_message_id=f"sim-in-photo-{uuid.uuid4().hex[:16]}",
+        from_number=(from_number or "").strip() or "+919876543210",
+        contact_name=(contact_name or "").strip() or None,
+        text=(caption or "").strip(),
+        channel=Channels.WHATSAPP,
+    )
+    response = pipeline.handle_inbound_text(db, payload)
+    message = db.get(Message, response.message_id) if response.message_id else None
+    if message is not None:
+        message.kind = "image"
+        message.media_path = path
+        message.media_mime = mime
+        message.media_size = size
+        message.media_original_name = file.filename or f"photo{ext}"
+        conversation = db.get(Conversation, message.conversation_id)
+        if conversation is not None and not (message.body or "").strip():
+            conversation.last_message_preview = "Photo"
+        db.flush()
+        try:
+            media_library.auto_attach_inbound_media(db, message)
+        except Exception:  # pragma: no cover - best-effort linking
+            logger.warning("Auto-attaching simulated photo failed", exc_info=True)
+    result = response.model_dump(mode="json")
+    result["media_path"] = path
+    result["media_url"] = f"/media/{path}"
+    result["media_kind"] = "image"
+    if message is not None:
+        result["property_attachments"] = [
+            item.model_dump(mode="json")
+            for item in media_library.attachments_map(db, [message.id]).get(message.id, [])
+        ]
+    db.commit()
+    return result
 
 
 @router.post("/call", response_model=IngestResponse)
@@ -230,7 +299,9 @@ def simulate_call(payload: SimulatorCallRequest, db: DbSession) -> IngestRespons
         language=payload.language,
         outcome=payload.outcome,
     )
-    return pipeline.handle_inbound_call(db, ingest)
+    response = pipeline.handle_inbound_call(db, ingest)
+    db.commit()
+    return response
 
 
 # ------------------------------------------------------------------- demo reset
@@ -409,6 +480,9 @@ def reset_demo_data(db: DbSession) -> OkResponse:
         if not remaining_messages and not remaining_calls:
             db.delete(conversation)
             counts["conversations"] += 1
+    media_library.cleanup_property_media_for_reset(
+        db, property_ids=property_ids, message_ids=message_ids
+    )
     _delete_ids(db, Property, property_ids)
     _delete_ids(db, Requirement, requirement_ids)
     # Flush so the conversation/entity deletions above are visible to the

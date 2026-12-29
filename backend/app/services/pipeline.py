@@ -477,6 +477,22 @@ def _extract_and_apply(
     ]
     for warning in getattr(applied, "warnings", None) or []:
         warnings.append(str(warning))
+    if stage.property_id and message is not None and message.direction == Directions.INBOUND:
+        # The seller/broker often sends photos and details as separate messages.
+        # If this extraction created/updated a property, save recent inbound
+        # photos from the same conversation to its gallery (when enabled).
+        try:
+            from app.services import media_library
+
+            prop = db.get(Property, stage.property_id)
+            if prop is not None:
+                linked = media_library.auto_attach_for_property(db, prop, message)
+                if linked:
+                    warnings.append(
+                        f"Saved {len(linked)} inbound attachment(s) from this conversation to the property"
+                    )
+        except Exception:  # pragma: no cover - auto-linking must not break ingestion
+            logger.warning("Auto-attaching inbound media failed", exc_info=True)
     return stage
 
 

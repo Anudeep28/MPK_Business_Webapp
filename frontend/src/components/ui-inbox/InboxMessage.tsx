@@ -10,6 +10,7 @@ import {
   ExternalLink,
   FileText,
   Image as ImageIcon,
+  ImagePlus,
   MapPin,
   Mic,
   Phone,
@@ -20,6 +21,7 @@ import { api } from "../../lib/api";
 import { formatTime, statusLabel, titleCase } from "../../lib/format";
 import type { Extraction, Message } from "../../lib/types";
 import { Badge, Button, EmptyState, ProgressBar, useToast } from "../ui";
+import { SaveMediaToPropertyModal } from "./media/PropertyPickerModal";
 import {
   asNumber,
   asRecord,
@@ -212,6 +214,57 @@ function ExtractionCard({
 }
 
 /* ------------------------------------------------------------------ bubble */
+
+function MessageMediaActions({ message, onChanged }: { message: Message; onChanged: () => void }) {
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const attachments = message.property_attachments ?? [];
+  const inbound = message.direction !== "outbound";
+  const kind = (message.kind || "").toLowerCase();
+  const mime = (message.media_mime || "").toLowerCase();
+  const isImage = kind === "image" || mime.startsWith("image/");
+  const attachable =
+    inbound &&
+    Boolean(message.media_path) &&
+    (isImage || mime === "application/pdf" || kind === "document");
+
+  if (attachments.length === 0 && !attachable) return null;
+
+  return (
+    <div className="message-media-link">
+      {attachments.length > 0 ? (
+        <>
+          {isImage ? <ImageIcon size={12} aria-hidden /> : <FileText size={12} aria-hidden />}
+          <span>{isImage ? "Saved to" : "On"}</span>
+          {attachments.map((item, index) => (
+            <span key={item.media_id}>
+              {index > 0 ? <span className="muted">, </span> : null}
+              <Link to={`/properties?property=${item.property_id}`}>
+                {item.property_code || `Property #${item.property_id}`}
+              </Link>
+            </span>
+          ))}
+          {attachments.some((item) => item.is_cover) ? <span className="xs muted">(cover)</span> : null}
+        </>
+      ) : null}
+      {attachments.length > 0 && attachable ? <span className="muted">·</span> : null}
+      {attachable ? (
+        <button type="button" className="message-save-media" onClick={() => setPickerOpen(true)}>
+          <ImagePlus size={12} aria-hidden />{" "}
+          {attachments.length > 0 ? "Add to another property" : "Save to property"}
+        </button>
+      ) : null}
+      {pickerOpen ? (
+        <SaveMediaToPropertyModal
+          messageId={message.id}
+          previewUrl={message.media_path ? api.media.url(message.media_path) : undefined}
+          isImage={isImage}
+          onClose={() => setPickerOpen(false)}
+          onAttached={() => onChanged()}
+        />
+      ) : null}
+    </div>
+  );
+}
 
 function MessageBubble({ message, onChanged }: { message: Message; onChanged: () => void }) {
   const toast = useToast();
@@ -444,6 +497,7 @@ function MessageBubble({ message, onChanged }: { message: Message; onChanged: ()
       {inbound && message.extraction ? (
         <ExtractionCard extraction={message.extraction} messageId={message.id} onChanged={onChanged} />
       ) : null}
+      <MessageMediaActions message={message} onChanged={onChanged} />
     </div>
   );
 }

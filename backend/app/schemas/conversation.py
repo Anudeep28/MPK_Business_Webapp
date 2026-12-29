@@ -11,6 +11,17 @@ from app.schemas.common import ORMModel
 from app.schemas.extraction import ExtractionRead
 
 
+class MessagePropertyAttachment(BaseModel):
+    """A property gallery item whose photo/document came from this message."""
+
+    media_id: int
+    property_id: int
+    property_code: str | None = None
+    property_title: str | None = None
+    kind: str = "photo"
+    is_cover: bool = False
+
+
 class MessageRead(ORMModel):
     id: int
     conversation_id: int
@@ -36,6 +47,7 @@ class MessageRead(ORMModel):
     created_at: datetime | None = None
     extraction: ExtractionRead | None = None
     reply_draft: "ReplyDraftRead | None" = None
+    property_attachments: list[MessagePropertyAttachment] = []
 
 
 class MessageCreate(BaseModel):

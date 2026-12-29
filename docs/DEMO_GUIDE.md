@@ -215,6 +215,10 @@ Windows laptop (owner's)
 - **Contact 360** drawer: roles, linked properties/requirements, call history, owner notes, and
   **Mark as personal** (stops AI processing for friends/family).
 - Calls and missed calls appear as records with transcripts/summaries and follow-up prompts.
+- **Photos:** every inbound photo/PDF is stored with the conversation. Seller/broker photos
+  sent around a property offer are auto-saved to that property; buyer photos wait in the Inbox
+  until you click **Save to property**. The property drawer has a managed gallery (cover,
+  captions, remove, **Add from Inbox**) and the list shows a cover thumbnail + photo count.
 
 ### 4.2 AI extraction built for Indian real estate
 
@@ -343,6 +347,13 @@ quickly.
 | **11:30–13:00** | **Ask your data** | Ask: *"How many active sale listings are there in Kothrud?"* then *"Average price per sq ft by locality for sale listings"*; show generated SQL, chart, CSV; try *"delete all properties"* to show it's blocked; mention **Change data** mode preview/confirm | "No dashboards to build. Ask in English; the app writes safe, read-only SQL, shows the query it ran, and charts the answer. Writes are only ever a preview you confirm." |
 | **13:00–14:00** | **Follow-ups / Imports / website form** | Show 3 open follow-ups (one overdue), imports templates + WhatsApp export, and Settings → WhatsApp & calls → **Website enquiry form** endpoint | "Leads from the website come into the same Inbox. Existing spreadsheets and WhatsApp chat exports can be imported. Follow-ups keep callbacks from slipping." |
 | **14:00–15:00** | **Settings + roadmap** | Show masked keys, AI Test buttons, prefilter switch, data-quality thresholds, backup; close with roadmap | "Keys are encrypted and never shown again. Today it uses DeepSeek and ElevenLabs; the same architecture can run fully on-device with local models. Next steps: publish WhatsApp, real business number, Twilio calls, PostgreSQL, and local AI." |
+
+**Photo moment (optional, add about 1 minute):** in **Test console → Photo message**, upload a
+photo with a short property caption (e.g. "2 BHK in Kothrud, 950 sqft, 85 lakh") → **Send
+photo**. Open the property's **Photos** gallery (auto-attached) and show cover/caption/upload.
+Then open the Inbox photo from a buyer and click **Save to property** (or use **Add from Inbox**
+in the gallery). Buyers' photos stay unassigned until saved; seller/broker photos around an
+offer attach automatically. A demo image can be any JPG/PNG on the laptop.
 
 ### Exact Test Console samples
 

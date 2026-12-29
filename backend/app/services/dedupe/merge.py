@@ -511,6 +511,14 @@ def merge_properties(
         db.flush()
 
         moved = _move_property_relations(db, master, cleaned_ids)
+        # Photos from the merged listings now belong to the master.  Keep
+        # exactly one cover image after the move.
+        try:
+            from app.services import media_library
+
+            media_library.normalize_property_cover(db, master.id)
+        except Exception:  # pragma: no cover - cover cleanup is best-effort
+            pass
 
         for duplicate in duplicates:
             duplicate.status = "duplicate"

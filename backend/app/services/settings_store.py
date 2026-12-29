@@ -67,6 +67,10 @@ DEFAULTS: dict[str, Any] = {
     "require_reply_approval": True,
     # Public website enquiry form (exposed through the tunnel at /api/public/enquiry)
     "website_form_enabled": True,
+    # Property gallery: inbound photos/PDFs from the same conversation are
+    # automatically saved to the property created/updated by a recent property
+    # offer.  The owner can still attach or remove any photo manually.
+    "auto_attach_inbound_media": True,
     # Automatic reply drafting is limited to business conversations; personal
     # chat is stored but never turned into a draft.  Enquiries additionally need
     # a business keyword or a confident extraction before a draft is created.

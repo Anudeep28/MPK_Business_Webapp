@@ -78,6 +78,18 @@ export default function SettingsWhatsAppTab(props: SettingsDraftProps) {
             </div>
           </FormSection>
 
+          <FormSection
+            title="Inbound photos"
+            description="How photos and PDFs sent by buyers, sellers and brokers are handled."
+          >
+            <SwitchRow
+              label="Auto-save inbound photos to the recent property"
+              hint="When a seller or broker sends photos around a property offer, copy them to that property's photo gallery automatically. Buyer photos stay in the Inbox until you choose Save to property."
+              checked={asBool(values.auto_attach_inbound_media, true)}
+              onChange={(checked) => setValue("auto_attach_inbound_media", checked)}
+            />
+          </FormSection>
+
           <FormSection title="Meta WhatsApp Cloud API" description="App settings from developers.facebook.com.">
             <div className="form-grid">
               <TextField

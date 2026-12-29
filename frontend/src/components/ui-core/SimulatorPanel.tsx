@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   FileAudio,
   History,
+  ImagePlus,
   Info,
   MessageSquare,
   Phone,
@@ -17,7 +18,7 @@ import { formatPct, relativeTime, titleCase, truncate } from "../../lib/format";
 import { Badge, Button, Card, CardHeader, EmptyState, ProgressBar, Skeleton } from "../ui";
 import { asNumber, asRecord, asString } from "./helpers";
 
-export type SimKind = "message" | "audio" | "call";
+export type SimKind = "message" | "audio" | "call" | "photo";
 
 export type SimulatorSample = {
   title: string;
@@ -334,6 +335,7 @@ export function SampleChips({
 function historyIcon(kind: SimKind): LucideIcon {
   if (kind === "audio") return FileAudio;
   if (kind === "call") return Phone;
+  if (kind === "photo") return ImagePlus;
   return MessageSquare;
 }
 
@@ -372,7 +374,7 @@ export function SimulatorHistory({ items, onReset }: { items: SimHistoryItem[]; 
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div className="small strong truncate">{item.label}</div>
                   <div className="xs muted">
-                    {titleCase(item.kind === "audio" ? "voice note" : item.kind)} ·{" "}
+                    {titleCase(item.kind === "audio" ? "voice note" : item.kind === "photo" ? "photo message" : item.kind)} ·{" "}
                     {relativeTime(new Date(item.at).toISOString())}
                   </div>
                 </div>
@@ -412,14 +414,20 @@ export function ResultPlaceholder({ kind }: { kind: SimKind }) {
       ? "Upload a voice note and the transcript plus extraction result will appear here."
       : kind === "call"
         ? "Process a simulated call transcript and its summary, extraction and matches will appear here."
-        : "Send a message and the intent, confidence, extraction and reply draft will appear here.";
+        : kind === "photo"
+          ? "Upload a photo with or without a caption and its extraction, property link and gallery status will appear here."
+          : "Send a message and the intent, confidence, extraction and reply draft will appear here.";
+  const icon =
+    kind === "message"
+      ? MessageSquare
+      : kind === "audio"
+        ? FileAudio
+        : kind === "photo"
+          ? ImagePlus
+          : Phone;
   return (
     <Card>
-      <EmptyState
-        icon={kind === "message" ? MessageSquare : kind === "audio" ? FileAudio : Phone}
-        title="Nothing processed yet"
-        description={copy}
-      />
+      <EmptyState icon={icon} title="Nothing processed yet" description={copy} />
     </Card>
   );
 }

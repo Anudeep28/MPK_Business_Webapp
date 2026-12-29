@@ -184,11 +184,17 @@ export default function PropertiesPage() {
 
   const handleSaved = useCallback(
     (saved: Property) => {
+      const wasCreate = form?.mode === "create";
       setForm(null);
       list.reload();
-      if (openId === saved.id) setDrawerVersion((value) => value + 1);
+      if (wasCreate) {
+        // Open the new property straight away so photos can be added from its gallery.
+        writeParams({ property: saved.id }, { keepPage: true });
+      } else if (openId === saved.id) {
+        setDrawerVersion((value) => value + 1);
+      }
     },
-    [list.reload, openId],
+    [form, list.reload, openId, writeParams],
   );
 
   const handleMerged = useCallback(

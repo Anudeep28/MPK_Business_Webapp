@@ -29,7 +29,7 @@ from app.api.media import save_bytes
 from app.deps import DbSession, is_loopback_request
 from app.errors import ForbiddenError, UnauthorizedError, ValidationError
 from app.models.call import Call
-from app.models.conversation import Message
+from app.models.conversation import Conversation, Message
 from app.models.enums import (
     MESSAGE_KIND_VALUES,
     Channels,
@@ -39,7 +39,7 @@ from app.models.enums import (
 )
 from app.models.ops import WebhookEvent
 from app.schemas.ingest import IngestTextPayload, WebhookAck
-from app.services import pipeline
+from app.services import media_library, pipeline
 from app.services.messaging.base import (
     InboundAudioEvent,
     InboundCallEvent,
@@ -195,6 +195,17 @@ def _post_media_to_message(
         message.media_path = path
         message.media_mime = mime or event.media_mime
         message.media_original_name = event.media_original_name
+        if not (message.body or "").strip():
+            # WhatsApp image/document messages usually have no text; show a
+            # useful preview in the conversation list instead of "[message]".
+            conversation = db.get(Conversation, message.conversation_id)
+            if conversation is not None:
+                conversation.last_message_preview = (
+                    "Photo" if event.kind == MessageKinds.IMAGE else "Document"
+                    if event.kind == MessageKinds.DOCUMENT else "[attachment]"
+                )
+                if message.received_at is not None:
+                    conversation.last_message_at = message.received_at
     elif error and provider_configured:
         message.error = truncate(error, 400)
     db.flush()
@@ -239,6 +250,13 @@ def _handle_meta_text(
             error=error,
             provider_configured=provider.configured(db),
         )
+        if message is not None:
+            # Attach inbound photos/PDFs to a property when the conversation
+            # just produced one (caption offers, or photos following details).
+            try:
+                media_library.auto_attach_inbound_media(db, message)
+            except Exception:  # pragma: no cover - best-effort linking
+                logger.warning("Auto-attaching inbound media failed", exc_info=True)
     if event.external_message_id and provider.configured(db):
         try:
             provider.mark_read(db, event.external_message_id)
@@ -710,6 +728,11 @@ async def twilio_whatsapp(request: Request, db: DbSession) -> WebhookAck:
                     error=error,
                     provider_configured=provider.configured(db),
                 )
+                if message is not None:
+                    try:
+                        media_library.auto_attach_inbound_media(db, message)
+                    except Exception:  # pragma: no cover - best-effort linking
+                        logger.warning("Auto-attaching inbound media failed", exc_info=True)
     except Exception as exc:  # pragma: no cover - defensive
         logger.exception("Twilio WhatsApp webhook failed")
         _finish_event(db, stored, error=str(exc))

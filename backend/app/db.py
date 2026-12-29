@@ -11,7 +11,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -91,15 +91,76 @@ def reset_engine_cache() -> None:
     _session_factory = None
 
 
+def ensure_schema_upgrades(engine: Engine | None = None) -> None:
+    """Idempotently add columns/indexes introduced after the initial schema.
+
+    The app uses ``create_all`` rather than Alembic.  Existing SQLite/PostgreSQL
+    databases therefore still need the newer property-photo metadata columns;
+    this helper is safe to run on every boot and never drops or rewrites data.
+    """
+    engine = engine or get_engine()
+    inspector = inspect(engine)
+    if "property_media" not in set(inspector.get_table_names()):
+        return
+    existing = {column["name"] for column in inspector.get_columns("property_media")}
+    is_postgres = engine.dialect.name.startswith("postgres")
+    bool_default = "false" if is_postgres else "0"
+    columns = {
+        "source": "VARCHAR(20) NOT NULL DEFAULT 'manual'",
+        "source_message_id": "INTEGER"
+        + (" REFERENCES messages(id) ON DELETE SET NULL" if is_postgres else ""),
+        "source_contact_id": "INTEGER"
+        + (" REFERENCES contacts(id) ON DELETE SET NULL" if is_postgres else ""),
+        "is_cover": f"BOOLEAN NOT NULL DEFAULT {bool_default}",
+        "sort_order": "INTEGER NOT NULL DEFAULT 0",
+        "sha256": "VARCHAR(64)",
+        "auto_attached": f"BOOLEAN NOT NULL DEFAULT {bool_default}",
+    }
+    missing = [name for name in columns if name not in existing]
+    indexes = {
+        "ix_property_media_source_message_id": "source_message_id",
+        "ix_property_media_source_contact_id": "source_contact_id",
+        "ix_property_media_sha256": "sha256",
+    }
+    with engine.begin() as connection:
+        for name in missing:
+            connection.execute(
+                text(f"ALTER TABLE property_media ADD COLUMN {name} {columns[name]}")
+            )
+        for index_name, column in indexes.items():
+            connection.execute(
+                text(f"CREATE INDEX IF NOT EXISTS {index_name} ON property_media ({column})")
+            )
+        # Ensure every property that already has media gets one cover photo.
+        rows = connection.execute(
+            text("SELECT id, property_id, is_cover FROM property_media ORDER BY id")
+        ).all()
+        covered = {int(row[1]) for row in rows if bool(row[2])}
+        for row in rows:
+            property_id = int(row[1])
+            if property_id in covered:
+                continue
+            connection.execute(
+                text("UPDATE property_media SET is_cover = :cover WHERE id = :id"),
+                {"cover": True, "id": int(row[0])},
+            )
+            covered.add(property_id)
+    if missing:
+        logger.info("Schema upgrade: property_media added columns %s", ", ".join(missing))
+
+
 def create_schema() -> None:
     logger.info("Ensuring database schema exists")
     Base.metadata.create_all(bind=get_engine())
+    ensure_schema_upgrades()
 
 
 def init_db() -> None:
     """Create tables (idempotent) and run one-time bootstrap seeding."""
     if settings.auto_create_schema:
         create_schema()
+    else:
+        ensure_schema_upgrades()
     from app.services.bootstrap import bootstrap_database
 
     factory = get_session_factory()

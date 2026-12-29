@@ -1401,9 +1401,9 @@ def build_blocks():
 
         h2("4.6 Photos, floor plans and brochures (optional)"),
         bullets([
-            "If you have photos, floor plans, brochures or price lists, tell us where they are (Google Drive link, pen drive, etc.) and share a small sample.",
+            "Once the app is installed, property photos can be uploaded directly in a property's **Photos** gallery (JPG, PNG, WebP or GIF; PDF for brochures) and photos received on WhatsApp can be saved to a property from the Inbox. Seller/broker photos sent around a property offer attach automatically; buyer photos stay in the Inbox until you choose **Save to property** or **Add from Inbox** in the gallery.",
             "Photos, documents and voice notes that customers send on WhatsApp are stored automatically in the Inbox.",
-            "Bulk-loading an existing photo library and linking photos to existing listings is not part of the standard import — we will advise the best approach for your volume after seeing the sample.",
+            "Bulk-loading an existing photo library and linking photos to existing listings in one go is not part of the standard import — share a small sample and we will advise on the best approach for your volume.",
             "Common formats: JPG, PNG, WebP, PDF. Default upload limit is 25 MB per file.",
         ]),
 

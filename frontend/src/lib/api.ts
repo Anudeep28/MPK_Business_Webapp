@@ -96,6 +96,16 @@ export const api = {
       form.append("file", file);
       return upload<T.PropertyMedia>(`/api/properties/${id}/media`, form);
     },
+    uploadMediaBulk: (id: number, files: File[]) => {
+      const form = new FormData();
+      files.forEach((file) => form.append("files", file));
+      return upload<T.PropertyMediaBulkResult>(`/api/properties/${id}/media/bulk`, form);
+    },
+    updateMedia: (id: number, mediaId: number, data: { caption?: string | null; is_cover?: boolean }) =>
+      patch<T.PropertyMedia>(`/api/properties/${id}/media/${mediaId}`, data),
+    deleteMedia: (id: number, mediaId: number) => del<T.OkResponse>(`/api/properties/${id}/media/${mediaId}`),
+    attachMessages: (id: number, messageIds: number[]) =>
+      post<T.PropertyMediaBulkResult>(`/api/properties/${id}/media/from-message`, { message_ids: messageIds }),
     matches: (id: number, limit = 10) =>
       get<Record<string, unknown>[]>(`/api/properties/${id}/matches`, { limit }),
     duplicates: (id: number) => get<Record<string, unknown>[]>(`/api/properties/${id}/duplicates`),
@@ -221,6 +231,14 @@ export const api = {
       return upload<T.IngestResponse>("/api/simulator/audio", form);
     },
     call: (data: Record<string, unknown>) => post<T.IngestResponse>("/api/simulator/call", data),
+    photo: (data: { file: File; from_number: string; contact_name?: string; caption?: string }) => {
+      const form = new FormData();
+      form.append("file", data.file);
+      form.append("from_number", data.from_number);
+      if (data.contact_name) form.append("contact_name", data.contact_name);
+      if (data.caption) form.append("caption", data.caption);
+      return upload<T.IngestResponse>("/api/simulator/photo", form);
+    },
     samples: () =>
       get<
         {
@@ -262,6 +280,7 @@ export const api = {
   },
 
   media: {
+    inbox: (params?: QueryParams) => get<T.InboxMedia[]>("/api/media/inbox", params),
     upload: (file: File) => {
       const form = new FormData();
       form.append("file", file);

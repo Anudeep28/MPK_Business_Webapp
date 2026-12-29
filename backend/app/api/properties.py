@@ -7,16 +7,15 @@ import io
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, File, Query, UploadFile
+from fastapi import APIRouter, File, Form, Query, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.media import public_url, save_upload
 from app.deps import DbSession, Paging
-from app.errors import NotFoundError
-from app.models import Contact, Match, Property, PropertyMedia, Requirement
+from app.errors import NotFoundError, ValidationError
+from app.models import Contact, Match, Property, Requirement
 from app.models.enums import (
     PROPERTY_STATUS_VALUES,
     PROPERTY_TYPE_LABELS,
@@ -25,15 +24,19 @@ from app.models.enums import (
 )
 from app.schemas.common import OkResponse, Page
 from app.schemas.property import (
+    AttachMessageMediaRequest,
+    MediaUploadError,
     PropertyCreate,
     PropertyDetail,
     PropertyListItem,
+    PropertyMediaBulkResult,
     PropertyMediaRead,
+    PropertyMediaUpdate,
     PropertyMini,
     PropertyRead,
     PropertyUpdate,
 )
-from app.services import catalog, settings_store
+from app.services import catalog, media_library, settings_store
 from app.services.audit import record_audit
 from app.utils.crud import apply_sort, paginate
 from app.utils.time import utcnow
@@ -137,11 +140,24 @@ def _serialize_items(db: Session, props: list[Property]) -> list[PropertyListIte
         select(Match.property_id, func.count(Match.id)).where(Match.property_id.in_(ids)).group_by(Match.property_id)
     ).all()
     match_counts = {row[0]: int(row[1]) for row in rows}
+    media_summary = media_library.property_media_summary(db, props)
     items: list[PropertyListItem] = []
     for prop in props:
         item = PropertyListItem.model_validate(prop)
         item.source_contact_name = names.get(prop.source_contact_id or 0)
-        item.photo_count = len(prop.photos or [])
+        summary = media_summary.get(prop.id, {})
+        item.photo_count = int(summary.get("photo_count") or 0)
+        item.cover_photo_url = summary.get("cover_photo_url")
+        if item.photo_count == 0 and prop.photos:
+            # Legacy entries uploaded before the PropertyMedia gallery existed.
+            legacy = [
+                photo
+                for photo in (prop.photos or [])
+                if isinstance(photo, dict) and photo.get("url")
+            ]
+            item.photo_count = len(legacy)
+            if item.cover_photo_url is None and legacy:
+                item.cover_photo_url = legacy[0].get("url")
         item.match_count = match_counts.get(prop.id, 0)
         items.append(item)
     return items
@@ -301,6 +317,10 @@ def create_property(payload: PropertyCreate, db: DbSession) -> PropertyRead:
         source_contact_id=data.get("source_contact_id"),
         actor="owner",
     )
+    # Commit before returning: the UI opens the new property drawer immediately,
+    # and the next GET must see the committed row (FastAPI runs yield-dependency
+    # cleanup after the response is sent).
+    db.commit()
     return PropertyRead.model_validate(prop)
 
 
@@ -308,8 +328,7 @@ def create_property(payload: PropertyCreate, db: DbSession) -> PropertyRead:
 def get_property(property_id: int, db: DbSession) -> PropertyDetail:
     prop = catalog.get_property_or_404(db, property_id)
     detail = PropertyDetail.model_validate(prop)
-    media = db.execute(select(PropertyMedia).where(PropertyMedia.property_id == prop.id)).scalars().all()
-    detail.media = [PropertyMediaRead.model_validate(item) for item in media]
+    detail.media = media_library.to_media_reads(db, media_library.ordered_media(db, prop.id))
     if prop.source_contact_id:
         contact = db.get(Contact, prop.source_contact_id)
         detail.source_contact_name = catalog.contact_display_name(contact) if contact else None
@@ -344,6 +363,7 @@ def update_property(property_id: int, payload: PropertyUpdate, db: DbSession) ->
         record_audit(
             db, entity_type="property", entity_id=prop.id, action="status_note", actor="owner", note=note
         )
+    db.commit()
     return PropertyRead.model_validate(updated)
 
 
@@ -370,36 +390,92 @@ def verify_property(property_id: int, payload: VerifyRequest, db: DbSession) -> 
         after={"verified": prop.verified, "verification_notes": prop.verification_notes},
         note=payload.note,
     )
+    db.commit()
     return PropertyRead.model_validate(prop)
 
 
 @router.get("/{property_id}/media", response_model=list[PropertyMediaRead])
 def list_media(property_id: int, db: DbSession) -> list[PropertyMediaRead]:
-    catalog.get_property_or_404(db, property_id)
-    media = db.execute(select(PropertyMedia).where(PropertyMedia.property_id == property_id)).scalars().all()
-    return [PropertyMediaRead.model_validate(item) for item in media]
+    prop = catalog.get_property_or_404(db, property_id)
+    return media_library.to_media_reads(db, media_library.ordered_media(db, prop.id))
 
 
 @router.post("/{property_id}/media", response_model=PropertyMediaRead, status_code=201)
-def upload_media(property_id: int, db: DbSession, file: UploadFile = File(...)) -> PropertyMediaRead:
+def upload_media(
+    property_id: int,
+    db: DbSession,
+    file: UploadFile = File(...),
+    caption: str | None = Form(None),
+) -> PropertyMediaRead:
+    """Upload one photo (JPG/PNG/WebP/GIF) or PDF to a property's gallery."""
     prop = catalog.get_property_or_404(db, property_id)
-    path, mime, size = save_upload(file, subdir=f"properties/{prop.id}")
-    media = PropertyMedia(
-        property_id=prop.id,
-        kind="photo" if (mime or "").startswith("image/") else "document",
-        path=path,
-        original_name=file.filename,
-        mime_type=mime,
-        size_bytes=size,
+    media, _created = media_library.add_uploaded_file(db, prop, file, caption=caption)
+    db.commit()
+    return media_library.to_media_reads(db, [media])[0]
+
+
+@router.post("/{property_id}/media/bulk", response_model=PropertyMediaBulkResult, status_code=201)
+def upload_media_bulk(
+    property_id: int,
+    db: DbSession,
+    files: list[UploadFile] = File(...),
+) -> PropertyMediaBulkResult:
+    """Upload several photos at once.  Bad files are reported per item."""
+    prop = catalog.get_property_or_404(db, property_id)
+    result = PropertyMediaBulkResult()
+    for file in files[:40]:
+        try:
+            media, created = media_library.add_uploaded_file(db, prop, file)
+        except ValidationError as exc:
+            result.errors.append(MediaUploadError(filename=file.filename, message=str(exc)))
+            continue
+        read = media_library.to_media_reads(db, [media])[0]
+        (result.added if created else result.duplicates).append(read)
+    db.commit()
+    return result
+
+
+@router.post("/{property_id}/media/from-message", response_model=PropertyMediaBulkResult)
+def attach_media_from_messages(
+    property_id: int, payload: AttachMessageMediaRequest, db: DbSession
+) -> PropertyMediaBulkResult:
+    """Save photos/documents from Inbox messages into this property's gallery."""
+    prop = catalog.get_property_or_404(db, property_id)
+    added, duplicates, errors = media_library.attach_messages_to_property(
+        db, prop, payload.message_ids
     )
-    db.add(media)
-    photos = list(prop.photos or [])
-    photo_entry = {"url": public_url(path), "caption": file.filename or ""}
-    photos.append(photo_entry)
-    prop.photos = photos[:30]
-    db.flush()
-    record_audit(db, entity_type="property", entity_id=prop.id, action="media_added", note=file.filename)
-    return PropertyMediaRead.model_validate(media)
+    db.commit()
+    return PropertyMediaBulkResult(
+        added=media_library.to_media_reads(db, added),
+        duplicates=media_library.to_media_reads(db, duplicates),
+        errors=[MediaUploadError(**error) for error in errors],
+    )
+
+
+@router.patch("/{property_id}/media/{media_id}", response_model=PropertyMediaRead)
+def update_media(
+    property_id: int, media_id: int, payload: PropertyMediaUpdate, db: DbSession
+) -> PropertyMediaRead:
+    """Edit the caption or make a photo the cover image."""
+    prop = catalog.get_property_or_404(db, property_id)
+    kwargs: dict = {}
+    fields = payload.model_fields_set
+    if "caption" in fields:
+        kwargs["caption"] = payload.caption
+    if "is_cover" in fields and payload.is_cover is not None:
+        kwargs["is_cover"] = payload.is_cover
+    media = media_library.update_media(db, prop, media_id, **kwargs)
+    db.commit()
+    return media_library.to_media_reads(db, [media])[0]
+
+
+@router.delete("/{property_id}/media/{media_id}", response_model=OkResponse)
+def delete_media(property_id: int, media_id: int, db: DbSession) -> OkResponse:
+    """Remove a photo/document from the property (the Inbox original is kept)."""
+    prop = catalog.get_property_or_404(db, property_id)
+    message = media_library.delete_media(db, prop, media_id)
+    db.commit()
+    return OkResponse(message=message)
 
 
 @router.get("/{property_id}/matches", response_model=list[dict])

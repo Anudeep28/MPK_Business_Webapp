@@ -197,8 +197,12 @@ area_min_sqft, area_max_sqft, bhk, furnishing, urgency, notes`
 - Any existing exports from their current CRM / Excel / Google Sheets — sample first, then full.
 - **WhatsApp business chat exports** (optional history): `.txt` without media, ≤300 messages per
   file; only business chats; not personal chats.
-- **Photos / floor plans / brochures** if relevant — confirm source (folder / Drive link) and
-  permission; WhatsApp photos and voice notes are stored automatically.
+- **Photos / floor plans / brochures** — once the app is installed, photos can be uploaded
+  directly in each property's **Photos** gallery (JPG/PNG/WebP/GIF or PDF), and photos sent on
+  WhatsApp can be saved to a property from the Inbox. A one-time bulk import of an existing
+  photo library and automatic linking to listings is not part of the standard setup — share a
+  sample folder and we'll advise the best approach for your volume. WhatsApp photos are stored
+  automatically.
 - **Volume estimates**: number of active listings, buyer/tenant requirements, WhatsApp
   messages/day, voice notes/day, calls/day, number of staff who need access.
 - **Data ownership & consent**: written confirmation they may import the contacts/chats; confirm

@@ -73,6 +73,28 @@ The Inbox is where WhatsApp messages, voice notes and calls land.
    those messages and never drafts replies for that contact. The button toggles back to
    *Restore AI processing* at any time.
 
+### Photos and documents from customers
+
+Every inbound photo, PDF and voice note is stored with the conversation — sender,
+message and time — so nothing sent by a buyer, seller or broker is lost.
+
+- A **photo message** appears as an image; a PDF/document appears as a file link.
+  Under it you will see either **Saved to MPK-P-0015** (already in a property's gallery)
+  or a **Save to property** link.
+- **Save to property** opens a searchable property picker. Choose the listing and a
+  copy is added to its **Photos** gallery; the Inbox original is kept even if you later
+  remove it from the property. If the same image is already on that property, the app
+  links it instead of creating a duplicate.
+- **Seller / broker photos** sent just before or after a property offer are
+  **auto-saved** to the property that the offer creates/updates (within about an hour).
+  This is controlled by **Settings → WhatsApp & calls → Inbound photos → Auto-save
+  inbound photos to the recent property** (on by default).
+- **Buyer photos** are not attached automatically (they are often reference images).
+  They stay in the Inbox until you choose **Save to property**. The same photo can be
+  added to another property later with **Add to another property**.
+- A short note under the photo shows which property/properties use it, e.g.
+  *Saved to MPK-P-0015 (cover) · Add to another property*.
+
 > Tip: you can import your existing WhatsApp chat exports from **Imports** so the
 > history is searchable and extractable too.
 
@@ -118,6 +140,14 @@ Your cleaned inventory.
 - **Add property** manually — anything you enter is normalised the same way as
   messages: price in lakh/crore text is accepted, guntha/acre areas are converted to
   sq ft while keeping the original unit visible.
+- **Photos** — the property drawer has a full gallery: a large cover photo, the other
+  photos, and attached documents (PDF). **Upload photos** adds several files at once
+  (JPG, PNG, WebP, GIF or PDF, up to 25 MB each; 30 photos + 20 documents per property);
+  **Add from Inbox** lets you pick from unassigned inbound photos. Click any photo to
+  open it, edit its **caption**, **set as cover**, or **remove from property**.
+  Removing only affects the property gallery — the original Inbox message stays.
+  Photos from merged duplicate listings move to the master property and the app keeps
+  one cover. The list shows a small cover thumbnail and the photo count.
 
 **Export** downloads a CSV of the current filtered list for sharing or backup.
 
@@ -214,6 +244,11 @@ Use this to learn the app or to demo it to someone:
 - **WhatsApp message** — paste a message as if a broker/buyer sent it, press Send.
   You will see the extraction result, what was created, duplicates found, matching
   results and the drafted reply.
+- **Photo message** — upload a photo (JPG/PNG/WebP/GIF), with optional caption and
+  sender. With a property-describing caption it creates/updates the property and
+  auto-saves the photo to its gallery; with an empty caption it waits in the Inbox
+  and appears under **Add from Inbox**. This is the easiest way to try the inbound
+  photo workflow without live WhatsApp.
 - **Voice note** — upload an audio file. If ElevenLabs is not connected, paste what the
   caller said in the transcript box; the rest of the pipeline runs identically.
 - **Phone call** — paste a call transcript with a duration and outcome; the app creates

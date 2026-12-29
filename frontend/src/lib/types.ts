@@ -241,6 +241,7 @@ export type Property = {
 export type PropertyListItem = Property & {
   source_contact_name: string | null;
   photo_count: number;
+  cover_photo_url: string | null;
   match_count: number;
 };
 
@@ -258,6 +259,48 @@ export type PropertyMedia = {
   path: string;
   mime_type: string | null;
   caption: string | null;
+  url: string | null;
+  original_name: string | null;
+  size_bytes: number | null;
+  source: string;
+  source_message_id: number | null;
+  source_contact_id: number | null;
+  source_contact_name: string | null;
+  conversation_id: number | null;
+  auto_attached: boolean;
+  is_cover: boolean;
+  sort_order: number;
+  created_at: string | null;
+};
+
+export type PropertyMediaBulkResult = {
+  added: PropertyMedia[];
+  duplicates: PropertyMedia[];
+  errors: { filename: string | null; message: string }[];
+};
+
+export type InboxMedia = {
+  message_id: number;
+  conversation_id: number;
+  contact_id: number | null;
+  contact_name: string | null;
+  contact_phone: string | null;
+  provider: string | null;
+  kind: string;
+  media_url: string;
+  media_original_name: string | null;
+  media_mime: string | null;
+  caption: string | null;
+  received_at: string | null;
+};
+
+export type MessagePropertyAttachment = {
+  media_id: number;
+  property_id: number;
+  property_code: string | null;
+  property_title: string | null;
+  kind: string;
+  is_cover: boolean;
 };
 
 export type PropertyOptions = {
@@ -464,6 +507,7 @@ export type Message = {
   created_at: string | null;
   extraction: Extraction | null;
   reply_draft: ReplyDraft | null;
+  property_attachments?: MessagePropertyAttachment[];
 };
 
 export type Conversation = {
@@ -546,6 +590,10 @@ export type IngestResponse = {
   call_id?: number | null;
   review_items?: number;
   transcript?: string | null;
+  media_url?: string | null;
+  media_path?: string | null;
+  media_kind?: string | null;
+  property_attachments?: MessagePropertyAttachment[];
 };
 
 /* ------------------------------------------------------------------- calls */

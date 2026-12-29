@@ -60,8 +60,16 @@ HTTP contract.
    deliveries are ignored.
 3. **Persistence**: contact upsert (E.164 phone), conversation lookup/create, inbound
    `message` row (text or media path), conversation preview/unread counters.
-4. **Media**: WhatsApp media downloaded via Graph API; voice notes stored in
-   `data/media/`, transcribed (ElevenLabs Scribe or local STT) with language detection.
+4. **Media**: WhatsApp media downloaded via Graph API and stored under `data/media/inbound/`
+   and linked to the message (path, MIME, original name, size); voice notes are
+   transcribed (ElevenLabs Scribe or local STT) with language detection. Inbound
+   photos/PDFs are auto-saved to the property created/updated by a recent property offer
+   from the same conversation (seller/broker flow): the bytes are copied into
+   `data/media/properties/<id>/` and a `property_media` row records the source message,
+   contact and whether it was auto-attached. Buyer photos stay unassigned in the Inbox
+   until the owner chooses **Save to property**. `property_media` is the single gallery
+   store (cover, caption, order, SHA-256 dedupe); deleting a gallery item never removes
+   the Inbox original. The legacy `properties.photos` JSON is read-only fallback.
 5. **Extraction**: LLM call with a JSON-schema prompt and one repair retry, validated by
    `ExtractionPayload`; on any failure fall back to the deterministic rules extractor.
    Result recorded in `extractions` (provider, model, prompt version, raw output).
@@ -89,7 +97,7 @@ callback → download + STT → extraction → call summary/next action.
 | Domain | Tables | Purpose |
 |---|---|---|
 | People | `contacts`, `localities` | Buyers/sellers/brokers/tenants; Pune gazetteer with aliases, pincode and ₹/sqft bands |
-| Inventory | `properties`, `property_media` | Listings: canonical sqft + original unit, price/ppsf, BHK, legal/land fields, JSON amenities/photos, provenance, dedupe/quality metadata |
+| Inventory | `properties`, `property_media` | Listings: canonical sqft + original unit, price/ppsf, BHK, legal/land fields, provenance, dedupe/quality metadata. `property_media` = managed gallery (cover, caption, order, source message/contact, SHA-256, auto-attach flag); legacy JSON `properties.photos` kept as fallback |
 | Demand | `requirements`, `matches` | Buyer requirements and explainable match scores/reasons with status |
 | Conversation | `conversations`, `messages`, `reply_drafts` | Threads, message bodies/transcripts/media, AI drafts + approval state |
 | Voice | `calls` | Provider ids, duration, recording, transcript, summary, outcome/next action |
@@ -105,7 +113,11 @@ Design choices:
   history survive; duplicates are marked via `duplicate_of_id` / `merged_into_id`.
 - **No ORM relationships** in the hot path — explicit joins keep N+1 out of list
   endpoints and make the Text-to-SQL schema simple.
-- **Audit-first**: `audit_log` records before/after diffs for edits, merges and deletes.
+- **Audit-first**: `audit_log` records before/after diffs for edits, merges, deletes and
+  every gallery action (upload, auto-link, caption, cover, remove).
+- **Additive upgrades**: `create_schema()` runs an idempotent column/index upgrade for
+  later `property_media` fields, so an existing client database gains photo management
+  without data loss or a separate migration tool.
 
 ## 5. Service boundaries
 
@@ -116,6 +128,7 @@ Design choices:
 | `nlp` | Phone, price, area, locality, language, type normalisation | Pure functions + gazetteer lookups; safe fallbacks in `catalog` |
 | `extraction` | Intent classification, field extraction, apply | LLM → validated payload → rules fallback; application via catalog |
 | `messaging` / `voice` | Provider adapters, webhook parsing, TwiML, media download | Simulator is a full provider, used by tests and the test console |
+| `media_library` | Property photo gallery + inbound-media linking | Validated uploads, cover/caption/order/delete, SHA-256 dedupe, copy-with-provenance, auto-attach, Inbox unassigned queue, merge cover normalisation |
 | `pipeline` | Orchestration of one inbound event/call | Idempotent, stage-level error isolation |
 | `dedupe` | Fingerprints, blocking, scoring, merge | Merge unions fields by completeness, rewires references, snapshots |
 | `integrity` | Rule engine → findings → review items | Locality price bands, required fields, coherence, legal formats |

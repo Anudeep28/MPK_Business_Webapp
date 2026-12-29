@@ -46,6 +46,7 @@ More: [requirements](docs/screenshots/requirements.png) ·
 | **AI extraction** | DeepSeek (or any OpenAI-compatible LLM) extracts property, buyer requirement, contact and intent from English/Hindi/Marathi messages and call transcripts. Falls back to a built-in rules extractor when no key is configured |
 | **Voice** | ElevenLabs Scribe speech-to-text and multilingual text-to-speech; local STT/TTS adapters documented for later |
 | **Data engineering** | Canonical units (guntha/acre/sqm → sq ft), Indian price parsing (lakh/crore/Devanagari), Pune locality gazetteer with price bands, phone normalisation to E.164, duplicate detection + merge with audit trail, integrity rules, review queue, 0–100 quality score |
+| **Property photos** | Managed gallery per listing: multi-photo upload + PDF brochures, cover image, captions, remove, SHA-256 dedupe, source/provenance. Inbound WhatsApp photos are stored on the message; seller/broker photos around a property offer are auto-saved to that property, buyer photos stay in Inbox until **Save to property**; `Add from Inbox` picks unassigned photos; list shows cover thumbnail + count |
 | **Matching** | Explainable 0–100 buyer ↔ listing scores with reasons; match status workflow |
 | **Text-to-SQL** | Schema-aware NL→SQL for reads with strict sqlglot guardrails + read-only execution; writes go through validated, previewed, confirmed plans |
 | **Operations** | Conversation inbox with AI reply drafts, follow-up tasks, CSV exports, CSV + WhatsApp chat-export imports, encrypted API keys, automated backups |

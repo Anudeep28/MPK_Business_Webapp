@@ -1,7 +1,7 @@
 /** Test console — run the full WhatsApp / voice / call pipeline without live credentials. */
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
-import { FileAudio, MessageSquare, Phone, RotateCcw, Send, Settings } from "lucide-react";
+import { FileAudio, ImagePlus, MessageSquare, Phone, RotateCcw, Send, Settings } from "lucide-react";
 import { api } from "../lib/api";
 import { useAsync } from "../lib/hooks";
 import type { IngestResponse } from "../lib/types";
@@ -34,6 +34,7 @@ type SimTab = SimKind;
 
 const TABS: { value: SimTab; label: string }[] = [
   { value: "message", label: "WhatsApp message" },
+  { value: "photo", label: "Photo message" },
   { value: "audio", label: "Voice note" },
   { value: "call", label: "Phone call" },
 ];
@@ -83,7 +84,7 @@ const FALLBACK_SAMPLES: SimulatorSample[] = [
 ];
 
 type TabErrors = Record<SimTab, string | null>;
-const EMPTY_ERRORS: TabErrors = { message: null, audio: null, call: null };
+const EMPTY_ERRORS: TabErrors = { message: null, audio: null, call: null, photo: null };
 
 export default function SimulatorPage() {
   const toast = useToast();
@@ -94,6 +95,8 @@ export default function SimulatorPage() {
   const [contactName, setContactName] = useState("");
 
   const [messageText, setMessageText] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoCaption, setPhotoCaption] = useState("");
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [transcriptHint, setTranscriptHint] = useState("");
   const [callTranscript, setCallTranscript] = useState("");
@@ -101,6 +104,7 @@ export default function SimulatorPage() {
   const [callOutcome, setCallOutcome] = useState("connected");
 
   const [messageResult, setMessageResult] = useState<IngestResponse | null>(null);
+  const [photoResult, setPhotoResult] = useState<IngestResponse | null>(null);
   const [audioResult, setAudioResult] = useState<IngestResponse | null>(null);
   const [callResult, setCallResult] = useState<IngestResponse | null>(null);
 
@@ -111,7 +115,9 @@ export default function SimulatorPage() {
   const [resetting, setResetting] = useState(false);
 
   const audioInputId = useId();
+  const photoInputId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
 
   const rawSamples = samples.data && samples.data.length > 0 ? samples.data : FALLBACK_SAMPLES;
   // The backend labels samples as `label`; the shared type calls it `title`.
@@ -124,7 +130,14 @@ export default function SimulatorPage() {
       contact_name: sample.contact_name,
     };
   });
-  const result = tab === "message" ? messageResult : tab === "audio" ? audioResult : callResult;
+  const result =
+    tab === "message"
+      ? messageResult
+      : tab === "photo"
+        ? photoResult
+        : tab === "audio"
+          ? audioResult
+          : callResult;
   const error = errors[tab];
 
   const pushHistory = (kind: SimKind, label: string, conversationId: number | null) => {
@@ -198,6 +211,42 @@ export default function SimulatorPage() {
     }
   };
 
+  const submitPhoto = async () => {
+    if (!photoFile) {
+      toast.error("Choose a photo first");
+      return;
+    }
+    setBusy("photo");
+    setErrors((prev) => ({ ...prev, photo: null }));
+    setPhotoResult(null);
+    try {
+      const response = await api.simulator.photo({
+        file: photoFile,
+        from_number: fromNumber.trim() || "+919876543210",
+        contact_name: contactName.trim() || undefined,
+        caption: photoCaption.trim() || undefined,
+      });
+      setPhotoResult(response);
+      pushHistory("photo", photoCaption.trim() || photoFile.name, response.conversation_id ?? null);
+      if (response.ok) {
+        const attached = response.property_attachments?.length ?? 0;
+        toast.success(
+          attached > 0
+            ? "Photo processed and saved to the property gallery"
+            : "Photo processed — waiting in the Inbox for Save to property",
+        );
+      } else {
+        toast.error("The pipeline reported a problem — see the result panel");
+      }
+    } catch (submitError) {
+      const message = errorMessage(submitError, "Could not process the photo");
+      setErrors((prev) => ({ ...prev, photo: message }));
+      toast.error(message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const submitCall = async () => {
     const transcript = callTranscript.trim();
     if (!transcript) {
@@ -235,6 +284,7 @@ export default function SimulatorPage() {
       const response = await api.simulator.reset();
       setHistory([]);
       setMessageResult(null);
+      setPhotoResult(null);
       setAudioResult(null);
       setCallResult(null);
       setErrors(EMPTY_ERRORS);
@@ -259,6 +309,7 @@ export default function SimulatorPage() {
     event.preventDefault();
     if (busy !== null) return;
     if (tab === "message") void submitMessage();
+    else if (tab === "photo") void submitPhoto();
     else if (tab === "audio") void submitAudio();
     else void submitCall();
   };
@@ -375,6 +426,81 @@ export default function SimulatorPage() {
                     onClick={() => void submitMessage()}
                   >
                     Send message
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ) : null}
+
+          {tab === "photo" ? (
+            <Card>
+              <CardHeader
+                title={
+                  <span className="row" style={{ gap: 7 }}>
+                    <ImagePlus size={15} style={{ color: "var(--muted)" }} />
+                    Photo message
+                  </span>
+                }
+                sub="Simulate a customer sending a photo on WhatsApp, with or without a caption."
+              />
+              <div className="card-body" style={{ display: "grid", gap: 14 }}>
+                {commonFields}
+                <Field
+                  label="Photo file"
+                  htmlFor={photoInputId}
+                  hint="JPG, PNG, WebP or GIF · stored in the local media folder."
+                >
+                  <div className="row" style={{ gap: 6 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <input
+                        id={photoInputId}
+                        ref={photoInput}
+                        className="input"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/gif"
+                        disabled={busy !== null}
+                        onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)}
+                      />
+                    </div>
+                    {photoFile ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setPhotoFile(null);
+                          if (photoInput.current) photoInput.current.value = "";
+                        }}
+                      >
+                        Clear
+                      </Button>
+                    ) : null}
+                  </div>
+                </Field>
+                {photoFile ? (
+                  <div className="xs muted">
+                    Selected: <span className="strong">{photoFile.name}</span> · {formatBytes(photoFile.size)}
+                  </div>
+                ) : null}
+                <TextareaField
+                  label="Caption (optional)"
+                  rows={4}
+                  value={photoCaption}
+                  onChange={setPhotoCaption}
+                  placeholder="e.g. 2 BHK flat for sale in Kothrud, 950 sqft, 85 lakh — these are the living room photos."
+                  hint="Add property details to create/update a property and save the photo to its gallery automatically. Leave the caption empty to test Save to property from the Inbox."
+                />
+                <div className="row-between wrap" style={{ gap: 10 }}>
+                  <span className="xs muted">
+                    Seller/broker photos around a property offer are auto-saved; buyer photos wait for your approval.
+                  </span>
+                  <Button
+                    variant="primary"
+                    icon={<Send size={14} />}
+                    loading={busy === "photo"}
+                    disabled={busy !== null || !photoFile}
+                    onClick={() => void submitPhoto()}
+                  >
+                    Send photo
                   </Button>
                 </div>
               </div>
@@ -525,6 +651,7 @@ export default function SimulatorPage() {
                 message={error}
                 onRetry={() => {
                   if (tab === "message") void submitMessage();
+                  else if (tab === "photo") void submitPhoto();
                   else if (tab === "audio") void submitAudio();
                   else void submitCall();
                 }}
